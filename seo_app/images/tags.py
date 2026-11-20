@@ -970,6 +970,210 @@ def tags_for_folder(folder: str | SubFolder) -> FolderTags:
     return _tags_from_dirs(ref.parts[:-1])
 
 
+# ----- mặt thẻ rút từ chữ tự do (T-143) -----------------------------------------------------
+#
+# Thiết kế T-140 mục 1.2; điều kiện Lá Chắn LC-T140-11. Mô tả chỗ cần ảnh trong dàn ý, tiêu đề mục,
+# từ khóa là câu chữ tự do, không phải tên thư mục: ``text_facets`` chỉ **quét tìm** các mục của
+# đúng các danh sách cố định ở trên (vật, vật liệu, việc, khu vực, trước/sau), cụm dài nhất trước,
+# bỏ qua mọi chữ khác. Kết quả chỉ gồm giá trị của danh sách (``TextFacets`` tự kiểm lại), nên không
+# chữ tự do nào đi tiếp. Khác cách đọc tên thư mục ở ba chỗ, để chữ của câu không thành thẻ nhầm:
+#
+# - Chữ có dấu thì so có dấu: «kinh nghiệm» không thành «kính», «kể cả» không thành «kệ». Cả đoạn
+#   gõ không dấu thì so không dấu, như tên thư mục. Dấu đặt kiểu cũ («khoá», «hoà») vẫn nhận.
+# - «trước», «sau» đứng một mình không là giai đoạn («phía sau», «mặt trước», «cửa sau»): phải là
+#   cụm dài của ``_PHASE_WORDS`` («trước khi sửa», «hoàn thiện»), có «khi» theo sau («sau khi sơn
+#   lại») hay «ảnh», «hình» đứng trước.
+# - Thêm vài chữ tả tình trạng hư (``_TEXT_PHASE_WORDS``, ``_TEXT_STRICT_WORDS``) → ``truoc``; chỉ
+#   dùng cho chữ tự do, không đổi cách đọc tên thư mục. Chữ một từ dễ nhầm khi bỏ dấu («xệ» – «xe
+#   máy», «kẹt» – «két», «gỉ» – «gì») luôn so có dấu, kể cả trong đoạn gõ không dấu.
+#
+# Vài cụm chứa chữ của danh sách mà không nói về vật đó («cửa hàng», «từ khóa») bị bỏ qua cả cụm
+# (``_TEXT_IGNORED``). Danh sách chữ thêm ở đây do Ngòi Bút duyệt (báo cáo T-143).
+
+_TEXT_PHASE_WORDS = {
+    PHASE_BEFORE: (
+        "trước khi",
+        "hư hỏng",
+        "bị hư",
+        "bị hỏng",
+        "bị gỉ",
+        "gỉ sét",
+        "rỉ sét",
+        "bị rỉ",
+        "bị xệ",
+        "bị kẹt",
+    ),
+    PHASE_AFTER: ("sau khi",),
+}
+_TEXT_STRICT_WORDS = {PHASE_BEFORE: ("hư", "hỏng", "gỉ", "rỉ", "xệ", "kẹt")}
+_TEXT_IGNORED = ("cửa hàng", "cửa ngõ", "từ khóa", "khóa học", "khung giờ", "khung cảnh")
+_BARE_PHASE_WORDS = frozenset({"trước", "sau"})
+_MAX_TEXT_CHARS = 2000  # mô tả một chỗ ảnh, tiêu đề mục, từ khóa đều ngắn hơn nhiều
+_IGNORED = "ignored"
+_OBJECT_VALUES = frozenset(_CATEGORY_OBJECTS)
+_MATERIAL_VALUES = frozenset(_CATEGORY_MATERIALS)
+_ACTION_VALUES = frozenset(_CATEGORY_ACTIONS)
+
+
+def _marks(word: str) -> str:
+    """Các dấu của một từ (đã chữ thường), không kể vị trí: «khoá» và «khóa» cùng dấu, «kinh» và
+    «kính» khác dấu. «đ» tính là một dấu (không dấu thành «d»)."""
+    marks = [ch for ch in unicodedata.normalize("NFD", word) if unicodedata.combining(ch)]
+    marks.extend("đ" * word.count("đ"))
+    return "".join(sorted(marks))
+
+
+# Mỗi mục: (dấu từng từ, luôn so có dấu, mục). Khóa: các từ không dấu.
+_TextEntry = tuple[tuple[str, ...], bool, _Item]
+
+
+def _build_text_vocabulary() -> dict[tuple[str, ...], list[_TextEntry]]:
+    """Cùng các danh sách như ``_build_vocabulary`` (trừ mã công trình, dấu hiệu ảnh AI), kèm dạng
+    có dấu của từng mục để so có dấu."""
+    vocabulary: dict[tuple[str, ...], list[_TextEntry]] = {}
+
+    def add(text: str, item: _Item, *, compact: bool = True, strict: bool = False) -> None:
+        accented = tuple(_tokens(clean_folder_name(text)))
+        forms = [accented]
+        if compact and len(accented) > 1:
+            forms.append(("".join(accented),))  # "tânphú", "cửakéo"…
+        for form in forms:
+            key = tuple(remove_accents(word) for word in form)
+            marks = tuple(_marks(word) for word in form)
+            entries = vocabulary.setdefault(key, [])
+            for other_marks, _other_strict, other in entries:
+                if other_marks == marks and other != item:  # lỗi lập trình: hai mục một cách viết
+                    raise RuntimeError(f"Trùng cách viết trong danh sách thẻ ảnh: {' '.join(form)}")
+            entries.append((marks, strict, item))
+
+    for number in range(1, 13):
+        item = _Item(_AREA, f"Quận {number}")
+        for prefix in _NUMBERED_PREFIXES:
+            add(f"{prefix} {number}", item, compact=False)
+            add(f"{prefix} {number:02d}", item, compact=False)
+    for area in AREAS:
+        if area.startswith("Quận "):
+            continue
+        item = _Item(_AREA, area)
+        for name in (area, *_AREA_ALIASES.get(area, ())):
+            add(name, item)
+            if area not in _AREA_ALIASES:
+                for prefix in _AREA_PREFIXES:
+                    add(f"{prefix} {name}", item, compact=False)
+    for phase, texts in _PHASE_WORDS.items():
+        for text in texts:
+            for prefix in ("", *_PHASE_PREFIXES):
+                if prefix or text not in _BARE_PHASE_WORDS:
+                    add(f"{prefix} {text}", _Item(_PHASE, phase))
+    for phase, texts in _TEXT_PHASE_WORDS.items():
+        for text in texts:
+            add(text, _Item(_PHASE, phase))
+    for phase, texts in _TEXT_STRICT_WORDS.items():
+        for text in texts:
+            add(text, _Item(_PHASE, phase), strict=True)
+    for kind, texts in (
+        (_ACTION, _CATEGORY_ACTIONS),
+        (_OBJECT, _CATEGORY_OBJECTS),
+        (_MATERIAL, _CATEGORY_MATERIALS),
+    ):
+        for text in texts:
+            item = _Item(kind, text)
+            for name in (text, *_CATEGORY_ALIASES.get(text, ())):
+                add(name, item)
+    for text in _TEXT_IGNORED:
+        add(text, _Item(_IGNORED, ""), compact=False)
+    return vocabulary
+
+
+_TEXT_VOCABULARY = _build_text_vocabulary()
+_MAX_TEXT_KEY_WORDS = max(len(key) for key in _TEXT_VOCABULARY)
+
+
+@dataclass(frozen=True)
+class TextFacets:
+    """Mặt thẻ rút từ chữ tự do (``text_facets``). Mọi giá trị thuộc danh sách cố định (kiểm lúc
+    tạo, như ``ImageTags``), theo thứ tự gặp trong chữ, không lặp.
+
+    - ``objects``: vật («cửa kéo», «bản lề»); ``materials``: vật liệu («inox»); ``actions``: việc
+      («sửa», «thay»); ``areas``: khu vực (tên trong ``AREAS``).
+    - ``phase``: ``"truoc"``, ``"sau"`` hoặc rỗng (không nói, hay nói cả hai).
+    """
+
+    objects: tuple[str, ...] = ()
+    materials: tuple[str, ...] = ()
+    actions: tuple[str, ...] = ()
+    areas: tuple[str, ...] = ()
+    phase: str = ""
+
+    def __post_init__(self) -> None:
+        for name, allowed in (
+            ("objects", _OBJECT_VALUES),
+            ("materials", _MATERIAL_VALUES),
+            ("actions", _ACTION_VALUES),
+            ("areas", _AREA_SET),
+        ):
+            values = getattr(self, name)
+            if type(values) is not tuple or not all(
+                type(value) is str and value in allowed for value in values
+            ):
+                raise TagError("Mặt thẻ chỉ nhận giá trị trong danh sách cố định.")
+        if type(self.phase) is not str or (self.phase and self.phase not in PHASE_LABELS):
+            raise TagError("Thẻ trước/sau chỉ nhận «trước» hoặc «sau».")
+
+    @property
+    def is_empty(self) -> bool:
+        return not (self.objects or self.materials or self.actions or self.areas or self.phase)
+
+
+def _text_item(key: tuple[str, ...], marks: tuple[str, ...], accented: bool) -> _Item | None:
+    """Mục khớp ``key`` (các từ không dấu). So không dấu khi cả đoạn gõ không dấu, hay khi cụm từ
+    hai chữ trở lên đều không dấu trong đoạn có dấu («Cổng inox tan phu»: người gõ bỏ dấu cả cụm).
+    Một chữ không dấu đứng riêng trong đoạn có dấu thì phải trùng cả dấu («kinh» không là «kính»).
+    """
+    loose = not accented or (len(key) > 1 and not any(marks))
+    for entry_marks, strict, item in _TEXT_VOCABULARY.get(key, ()):
+        if entry_marks == marks or (loose and not strict):
+            return item
+    return None
+
+
+def text_facets(text: object) -> TextFacets:
+    """Mặt thẻ (vật, vật liệu, việc, khu vực, trước/sau) trong một đoạn chữ tự do: mô tả chỗ cần
+    ảnh, tiêu đề mục, từ khóa (thiết kế T-140 mục 1.2).
+
+    Làm sạch như tên thư mục (``clean_folder_name``: bỏ ký tự vô hình, điều khiển; NFKC), tách
+    chữ dính liền (``TanPhu``, ``Q7``), rồi quét từ trái sang, ở mỗi chỗ lấy cụm **dài nhất** khớp
+    danh sách; chữ không khớp bị bỏ qua. So không phân biệt hoa thường; chữ có dấu so có dấu, đoạn
+    gõ không dấu so không dấu (xem chú thích ở đầu mục). Chỉ đọc ``_MAX_TEXT_CHARS`` ký tự đầu.
+    Không đọc ổ đĩa, không gọi mạng hay AI. Chữ không phải ``str``: kết quả rỗng.
+    """
+    tokens = _tokens(clean_folder_name(text)[:_MAX_TEXT_CHARS])
+    plain = [remove_accents(token) for token in tokens]
+    marks = [_marks(token) for token in tokens]
+    accented = any(marks)
+    found: dict[str, list[str]] = {_OBJECT: [], _MATERIAL: [], _ACTION: [], _AREA: [], _PHASE: []}
+    index = 0
+    while index < len(tokens):
+        for length in range(min(_MAX_TEXT_KEY_WORDS, len(tokens) - index), 0, -1):
+            end = index + length
+            item = _text_item(tuple(plain[index:end]), tuple(marks[index:end]), accented)
+            if item is not None:
+                if item.kind in found and item.value not in found[item.kind]:
+                    found[item.kind].append(item.value)
+                index = end
+                break
+        else:
+            index += 1
+    phases = found[_PHASE]
+    return TextFacets(
+        objects=tuple(found[_OBJECT]),
+        materials=tuple(found[_MATERIAL]),
+        actions=tuple(found[_ACTION]),
+        areas=tuple(found[_AREA]),
+        phase=phases[0] if len(phases) == 1 else "",
+    )
+
+
 def is_ai_name(name: str | os.PathLike[str]) -> bool:
     """Tên một thư mục (hay một file) có dấu hiệu ảnh AI không (T-070, LC-T052-1 e).
 
@@ -1004,6 +1208,7 @@ __all__ = [
     "FolderTags",
     "ImageTags",
     "TagError",
+    "TextFacets",
     "clean_folder_name",
     "is_ai_name",
     "match_area",
@@ -1013,4 +1218,5 @@ __all__ = [
     "match_source",
     "tags_for_folder",
     "tags_for_image",
+    "text_facets",
 ]

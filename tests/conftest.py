@@ -256,3 +256,38 @@ def heic_enabled(monkeypatch):
     from seo_app.images import folders
 
     monkeypatch.setattr(folders, "HEIC_ENABLED", True)
+
+
+@pytest.fixture(autouse=True)
+def _never_touch_real_image_usage(monkeypatch, tmp_path_factory):
+    """Test không bao giờ đọc/ghi kho đếm lượt, sổ ảnh đã gửi thật ``data/image_usage.sqlite``
+    (T-143 yêu cầu 7, như yêu cầu 6 của T-138): kho đọc
+    ``seo_app.storage.image_usage.DEFAULT_IMAGE_USAGE_FILE`` lúc tạo, nên trỏ nó sang thư mục tạm
+    riêng cho từng test. Test cần kho thì đọc lại hằng đó, hay tự đưa ``path``."""
+    import seo_app.storage.image_usage as image_usage
+
+    folder = tmp_path_factory.mktemp("dem-luot")
+    monkeypatch.setattr(image_usage, "DEFAULT_IMAGE_USAGE_FILE", folder / "image_usage.sqlite")
+
+
+# Ca của T-049 kiểm chính giá trị mặc định thật của thư mục ảnh xem trước (chỉ so đường dẫn, hỏi
+# ``.gitignore``, không ghi gì): fixture dưới để nguyên giá trị thật cho đúng các ca này. Đổi tên ca
+# thì ca đó hỏng ngay (thấy giá trị đã trỏ), không lặng lẽ bỏ qua.
+REAL_PREVIEW_CACHE_TESTS = frozenset(
+    {"tests/test_images_process.py::test_cache_mac_dinh_nam_trong_data_da_gitignore"}
+)
+
+
+@pytest.fixture(autouse=True)
+def _never_touch_real_image_previews(request, monkeypatch, tmp_path_factory):
+    """Test không bao giờ ghi cache ảnh xem trước thật ``data/image_previews`` (điều kiện B.2 của
+    Lá Chắn T-138): trang Soạn bài đọc ``seo_app.images.process.PREVIEW_CACHE_DIR`` lúc chạy
+    (``write.preview_cache``), nên trỏ nó sang thư mục tạm riêng cho từng test, như các kho trong
+    ``seo_app/storage``. Trước đây chỉ các file test ảnh tự trỏ (fixture ``previews`` của
+    ``tests/test_app_images.py``, vẫn giữ). Trừ ``REAL_PREVIEW_CACHE_TESTS``."""
+    if request.node.nodeid in REAL_PREVIEW_CACHE_TESTS:
+        return
+    from seo_app.images import process as image_process
+
+    folder = tmp_path_factory.mktemp("anh-xem-truoc")
+    monkeypatch.setattr(image_process, "PREVIEW_CACHE_DIR", folder)
