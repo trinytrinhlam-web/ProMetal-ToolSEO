@@ -45,6 +45,7 @@ Mỗi agent chạy ở một **phiên con** dưới phiên Chỉ Huy đang giữ
 | [T-144](tickets/T-144-loi-dan-bai-che-do-tu-dong.md) | Đợt 1 · C: lời dặn bài chế độ tự động | Ngòi Bút · T-144 | `team/T-144` | Ngòi Bút 7e4791d; Soi Lỗi 1dc7d75 ĐẠT; Lá Chắn rút gọn (Fable) 4b8fe56 **ĐẠT CÓ ĐIỀU KIỆN**; chờ gộp đợt 1 | [Ngòi Bút](reports/T-144-ngoi-but.md) · [Soi Lỗi](reports/T-144-soi-loi.md) · [Lá Chắn](reports/T-144-la-chan.md) |
 | [T-153](tickets/T-153-khuon-prompt-anh-chi-tiet.md) | Đợt 1 · M: khuôn prompt ảnh chi tiết (13 thành phần) | Ngòi Bút · T-153 | `team/T-153` (từ team/T-144) | Ngòi Bút b77bbe9; Soi Lỗi đang kiểm | [Ngòi Bút](reports/T-153-ngoi-but.md) |
 | [T-154](tickets/T-154-la-chan-doc-thu-that-hen-gio.md) | Lá Chắn đọc kết quả buổi thử thật Hẹn giờ/Đăng ngay (b KHÔNG ĐỔI 3/3, e ĐẠT), cho bật công tắc cho bài thật | Lá Chắn | — | Chờ Lá Chắn | [Kết quả buổi thử](reports/T-154-thu-that-hen-gio.md) |
+| [T-155](tickets/T-155-dong-goi-ban-1-0.md) | Đóng gói bản 1.0 (thư mục + run.bat): README cài máy mới, docs/BAN-1.0.md, cài thử bản sạch (chủ dự án 03/12) | Thư Ký, Soi Lỗi | `team/T-155` | Chờ chỗ | — |
 | T-145 → T-147, T-149 → T-152 | Đợt 2–5 chế độ tự động (D, E, F, H, J, K, L) theo thứ tự gộp T-141 mục 7.3 | — | — | Chờ đợt trước | — |
 
 ## Chờ
@@ -217,4 +218,4 @@ Lá Chắn yêu cầu, xem các biên bản trong `reports/`:
 - Gỡ ký tự rộng 0 (U+200B) mà T-031 chèn vào địa chỉ (`unbreak_autolinks`) trước khi gửi WordPress, cho cả thân bài, tiêu đề, meta. Sau khi gỡ thì bộ chuyển Markdown → HTML **không** bật autolink, hoặc màn hình xác nhận liệt kê cả địa chỉ trần. Chữ đã gỡ không được coi là an toàn ([T-031-la-chan.md](reports/T-031-la-chan.md)).
 - Bất biến: kết quả `unescape_link_syntax` / `unbreak_autolinks` không bao giờ được đưa vào `st.markdown`.
 
-## Số phiếu tiếp theo: T-155
+## Số phiếu tiếp theo: T-156
