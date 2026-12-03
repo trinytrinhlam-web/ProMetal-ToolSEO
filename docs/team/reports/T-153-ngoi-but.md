@@ -19,7 +19,7 @@
   - mở đầu «ảnh chụp thật kiểu phóng sự, khung vuông», ngay sau là một câu ngắn «bề mặt trơn, bối cảnh chung»;
   - cuối prompt là đuôi an toàn: kim loại, tường trơn không chữ, bối cảnh chung, người (nếu có) nhỏ và quay lưng.
 - **Kèm một dòng tóm tắt tiếng Việt** cho anh/chị đọc, ví dụ «Bản lề cổng sắt đen bị gỉ, tay thợ đeo găng quét mỡ vào chốt, nền hẻm mờ». Dòng này không gửi đi Cloudflare.
-- **Ví dụ đúng mức anh/chị đã thấy:** cận cảnh bản lề cổng sắt gỉ, tay thợ đeo găng tra mỡ, nền hẻm, ống kính tiêu chuẩn (ý «50 mm»; prompt không được có chữ số), ánh sáng ban ngày dịu, bề mặt không chữ, không logo, không thấy mặt người. Prompt ghép xong: 658 ký tự, qua mọi luật kiểm.
+- **Ví dụ đúng mức anh/chị đã thấy:** cận cảnh bản lề cổng sắt gỉ, tay thợ đeo găng tra mỡ, nền hẻm, ống kính tiêu chuẩn (ý «50 mm»; prompt không được có chữ số), ánh sáng ban ngày dịu, bề mặt không chữ, không logo, không thấy mặt người. Prompt ghép xong: 653 ký tự, qua mọi luật kiểm.
 - **`config/ai.toml`:**
   - thêm việc «Viết chữ cho ảnh» (Gemini Flash, như các việc khác);
   - khối tạo ảnh bằng Cloudflare đã ghi sẵn nhưng **còn tắt**, chỉ bật sau lần gọi thử cùng anh/chị;
@@ -124,7 +124,7 @@ Tên hằng là gợi ý; Thợ Máy chép đúng chữ vào `seo_app/images/pro
 | Phần AI, ca dài nhất có thể (mọi trường tự do đúng trần T-145, cụm chọn dài nhất, 3 chi tiết) | 636 |
 | Cả prompt, ca dài nhất có thể | **883 ≤ 900** |
 | Phần AI nếu AI theo đúng mức luật xin (70, 50, 70, 3 × 35, 50, 25) | 576 |
-| Ba ví dụ tốt: phần AI / cả prompt | 411 / 658 · 403 / 650 · 429 / 676 |
+| Ba ví dụ tốt: phần AI / cả prompt | 406 / 653 · 398 / 645 · 426 / 673 |
 
 T-145 cần chọn một chỗ: ca dài nhất của phần AI (636) vượt 600 **nếu tính cả cụm chọn và chữ nối** vào 600. Đề xuất: tính 600 trên phần AI viết tự do (trường 2, 3, 4, 5, 7, 12); cụm chọn là chữ của mã, đã nằm trong trần 900 của cả prompt. Giữ cách tính chặt cũng được: chỉ ca cực dài mới bị bỏ («Viết lại prompt»).
 
@@ -175,22 +175,22 @@ Ba ví dụ dưới đây là thông tin bịa (không khách, không địa ch�
 | 2 | Vật chính | a rusted hinge on a black wrought iron gate |
 | 3 | Cỡ, chất liệu, màu | flat steel bars, chipped matte black paint |
 | 4 | Tình trạng hay thao tác | a gloved hand brushing grease onto the hinge pin |
-| 5 | Chi tiết phụ, vị trí | Foreground center: the hinge knuckle with fresh grease; Midground left: a small open tin of grease |
+| 5 | Chi tiết phụ, vị trí | Foreground center: the freshly greased hinge knuckle; Midground left: a small open tin of grease |
 | 6 | Người (chọn) | Only gloved hands in view |
 | 7 | Bối cảnh | a narrow alley behind the gate |
 | 8 | Góc máy, cỡ cảnh (chọn) | Eye-level close-up |
 | 9 | Ống kính (chọn) | standard lens |
 | 10 | Ánh sáng (chọn) | soft daylight |
 | 11 | Bố cục (chọn) | softly blurred background |
-| 12 | Màu chủ đạo | black, rust orange and grey |
+| 12 | Màu chủ đạo | black, rust orange, grey |
 | 13 | Đuôi an toàn (mã) | Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus. |
 
 Dòng tiếng Việt (`summary_vi`, 72 ký tự): «Bản lề cổng sắt đen bị gỉ, tay thợ đeo găng quét mỡ vào chốt, nền hẻm mờ»
 
-Ghép xong (658 ký tự; phần AI viết 411; bộ kiểm: qua):
+Ghép xong (653 ký tự; phần AI viết 406; bộ kiểm: qua):
 
 ```text
-Realistic documentary photograph, square format. Plain unmarked surfaces in a generic everyday setting. A rusted hinge on a black wrought iron gate, flat steel bars, chipped matte black paint, a gloved hand brushing grease onto the hinge pin. Foreground center: the hinge knuckle with fresh grease. Midground left: a small open tin of grease. Only gloved hands in view. A narrow alley behind the gate. Eye-level close-up, standard lens, soft daylight, softly blurred background. Colors: black, rust orange and grey. Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus.
+Realistic documentary photograph, square format. Plain unmarked surfaces in a generic everyday setting. A rusted hinge on a black wrought iron gate, flat steel bars, chipped matte black paint, a gloved hand brushing grease onto the hinge pin. Foreground center: the freshly greased hinge knuckle. Midground left: a small open tin of grease. Only gloved hands in view. A narrow alley behind the gate. Eye-level close-up, standard lens, soft daylight, softly blurred background. Colors: black, rust orange, grey. Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus.
 ```
 
 #### Ví dụ 2: Lá cửa cuốn bị kẹt trong ray hông
@@ -209,15 +209,15 @@ Realistic documentary photograph, square format. Plain unmarked surfaces in a ge
 | 9 | Ống kính (chọn) | short telephoto lens |
 | 10 | Ánh sáng (chọn) | overcast daylight |
 | 11 | Bố cục (chọn) | rule of thirds |
-| 12 | Màu chủ đạo | silver grey and dark grey |
+| 12 | Màu chủ đạo | silver and dark grey |
 | 13 | Đuôi an toàn (mã) | Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus. |
 
 Dòng tiếng Việt (`summary_vi`, 81 ký tự): «Lá dưới cùng của cửa cuốn bị kẹt, cong trong ray hông, mặt tiền nhà phố trời âm u»
 
-Ghép xong (650 ký tự; phần AI viết 403; bộ kiểm: qua):
+Ghép xong (645 ký tự; phần AI viết 398; bộ kiểm: qua):
 
 ```text
-Realistic documentary photograph, square format. Plain unmarked surfaces in a generic everyday setting. The lower slats of a roller shutter door, galvanized steel slats, pale grey finish, the bottom slat jammed and bent inside the side guide rail. Foreground right: the dented edge of the guide rail. Background center: a tiled floor in shade. Empty scene. The ground floor front of a townhouse. Low-angle close-up, short telephoto lens, overcast daylight, rule of thirds. Colors: silver grey and dark grey. Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus.
+Realistic documentary photograph, square format. Plain unmarked surfaces in a generic everyday setting. The lower slats of a roller shutter door, galvanized steel slats, pale grey finish, the bottom slat jammed and bent inside the side guide rail. Foreground right: the dented edge of the guide rail. Background center: a tiled floor in shade. Empty scene. The ground floor front of a townhouse. Low-angle close-up, short telephoto lens, overcast daylight, rule of thirds. Colors: silver and dark grey. Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus.
 ```
 
 #### Ví dụ 3: Thay bánh xe mòn của cổng trượt
@@ -236,15 +236,15 @@ Realistic documentary photograph, square format. Plain unmarked surfaces in a ge
 | 9 | Ống kính (chọn) | wide-angle lens |
 | 10 | Ánh sáng (chọn) | warm afternoon sun |
 | 11 | Bố cục (chọn) | subject centered |
-| 12 | Màu chủ đạo | black, grey and warm beige |
+| 12 | Màu chủ đạo | black, grey, warm beige |
 | 13 | Đuôi an toàn (mã) | Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus. |
 
 Dòng tiếng Việt (`summary_vi`, 93 ký tự): «Cổng trượt sắt được kích lên để thay bánh xe mòn, bánh mới đặt dưới đất, người ở xa quay lưng»
 
-Ghép xong (676 ký tự; phần AI viết 429; bộ kiểm: qua):
+Ghép xong (673 ký tự; phần AI viết 426; bộ kiểm: qua):
 
 ```text
-Realistic documentary photograph, square format. Plain unmarked surfaces in a generic everyday setting. The worn bottom wheel of a sliding steel gate, cast iron wheel, black painted gate frame, the gate raised on a jack, the old wheel taken off. Foreground left: a new grooved wheel on the ground. Midground center: the gate track along the driveway. A distant figure, back turned. A paved driveway in front of a house. Eye-level medium shot, wide-angle lens, warm afternoon sun, subject centered. Colors: black, grey and warm beige. Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus.
+Realistic documentary photograph, square format. Plain unmarked surfaces in a generic everyday setting. The worn bottom wheel of a sliding steel gate, cast iron wheel, black painted gate frame, the gate raised on a jack, the old wheel taken off. Foreground left: a new grooved wheel on the ground. Midground center: the gate track along the driveway. A distant figure, back turned. A paved driveway in front of a house. Eye-level medium shot, wide-angle lens, warm afternoon sun, subject centered. Colors: black, grey, warm beige. Clean unmarked metal and plain painted surfaces, generic everyday surroundings, any person small and facing away, natural colors, sharp focus.
 ```
 
 **Ví dụ xấu** (trong `config/content.toml`, nhãn «Không nên viết» kèm lý do, C4 của T-051):
@@ -405,3 +405,70 @@ Test mới (`tests/test_t153_cau_hinh_anh.py`, 13 ca):
 ## Câu hỏi cho chủ dự án
 
 Không có.
+
+## Lượt 2 (2026-12-03): sửa SL-T153-1, SL-T153-2 của Soi Lỗi
+
+| Mục | Nội dung |
+|---|---|
+| Lệnh | Chỉ Huy B: sửa 2 lỗi Thấp của Soi Lỗi rút gọn ([biên bản](T-153-soi-loi.md), `3b75cf5`), gỡ `xfail` tương ứng (R5 chỉ xóa dấu) |
+| Gốc | `3b75cf5` |
+| Kết quả | Hoàn thành. Mục «Ví dụ prompt đủ 13 thành phần» và bảng ngân sách ở trên đã đổi theo lượt này |
+
+### Tóm tắt lượt 2 (cho chủ dự án)
+
+- **Ví dụ trong luật viết prompt nay ngắn đúng mức luật xin** (AI hay bắt chước ví dụ): màu chủ đạo dưới 25 ký tự, chi tiết phụ dưới 35. Ảnh vẫn tả đủ ý.
+- **Sửa một test** để không đỏ khi gộp với phiếu Cloudflare (T-142). Đã gộp thử thật hai nhánh để kiểm.
+- Chữ an toàn (kiểu ảnh, mệnh đề đầu, đuôi) và cấu hình AI không đổi. Giao diện không đổi.
+
+### SL-T153-1: ví dụ theo đúng mức của luật
+
+Chọn sửa ví dụ cho đúng luật, không nâng mức luật. Mức xin thấp hơn trần mã để AI có khoảng dư khi đếm ký tự sai, nên ví dụ phải làm gương.
+
+| Chỗ | Cũ (ký tự) | Mới (ký tự) |
+|---|---|---|
+| Ví dụ trong luật «Màu chủ đạo» | «black, rust orange and grey» (27) | «black, rust orange, grey» (24) |
+| Ví dụ 1, màu | black, rust orange and grey (27) | black, rust orange, grey (24) |
+| Ví dụ 1, chi tiết phụ đầu | the hinge knuckle with fresh grease (35) | the freshly greased hinge knuckle (33) |
+| Ví dụ 2, màu | silver grey and dark grey (25) | silver and dark grey (20) |
+| Ví dụ 3, màu | black, grey and warm beige (26) | black, grey, warm beige (23) |
+
+- Mọi «…» khác trong luật có mức (vật chính, chất liệu, tình trạng, bối cảnh, tóm tắt) và mọi chi tiết phụ của ví dụ tốt đã dưới mức.
+- Ba ví dụ ghép xong nay dài 653, 645, 673 ký tự (trước 658, 650, 676), vẫn qua bộ kiểm thử LC-T140-9 (script, 0 lỗi).
+- Test mới `test_examples_follow_the_rule_limits` (file của Ngòi Bút), như Soi Lỗi đề nghị: mọi «…» trong một luật có «dưới N ký tự» phải ngắn hơn N; chi tiết phụ, màu của ví dụ tốt ngắn hơn mức của luật đó.
+
+### SL-T153-2: rẽ nhánh theo hãng tạo ảnh
+
+- **Sửa:** `test_enabled_cloudflare_block_loads_once_the_provider_exists` nay rẽ nhánh theo `"cloudflare" in ai_registry.IMAGE_PROVIDERS` thay `PROVIDERS`.
+- **Khớp mã thật của `team/T-142` (`a9ee007`):** `IMAGE_PROVIDERS = ("gemini", "openai", "cloudflare")`, `IMAGE_ONLY_PROVIDERS = {"cloudflare": …}`, còn `PROVIDERS` không có «cloudflare».
+- **Bộ đọc của T-142 nhận đúng khối của phiếu này:** mô hình `@cf/black-forest-labs/flux-1-schnell` nằm trong `ALLOWED_MODELS`, `steps = 4` trong khoảng 1–8.
+- **Gộp thử thật** `team/T-153` (lượt 2) với `team/T-142` (`a9ee007`): `git merge-tree` không xung đột. Chạy test trên worktree tạm của bản gộp (commit tạm không gắn nhánh, đã gỡ sau khi chạy): **654 qua, 0 hỏng** trong 5 phút. Gồm 14 file: test T-153, Soi Lỗi T-153, 4 file test của T-142, test T-051, T-062, cấu hình AI, thử mù, `test_app_pages.py`. Trên bản gộp, ca bật khối Cloudflare chạy nhánh «có hãng cloudflare» và đọc được khối bằng bộ đọc thật của T-142; hai ca của Soi Lỗi (vừa gỡ `xfail`) cũng qua.
+
+### R5 lượt 2
+
+| Test | Đổi |
+|---|---|
+| `tests/test_soi_loi_t153.py::test_sl_t153_1_vi_du_theo_dung_muc_cua_luat` | Chỉ xóa dấu `xfail(strict=True)` |
+| `tests/test_soi_loi_t153.py::test_sl_t153_2_ca_bat_khoi_cloudflare_van_qua_khi_da_co_t142` | Chỉ xóa dấu `xfail(strict=True)` |
+| `tests/test_t153_cau_hinh_anh.py::test_enabled_cloudflare_block_loads_once_the_provider_exists` (test của chính phiếu) | Điều kiện rẽ nhánh `PROVIDERS` → `IMAGE_PROVIDERS`; docstring ghi lý do |
+
+### Bằng chứng lượt 2
+
+```
+$ uv run pytest tests/test_t153_cau_hinh_anh.py tests/test_soi_loi_t153.py
+18 passed            # 14 của Ngòi Bút + 4 của Soi Lỗi (2 ca vừa gỡ xfail nay qua)
+
+$ uv run pytest <31 file, 2 lô: mọi file test đọc config/content.toml, test T-153, Soi Lỗi T-153,
+    T-051, T-062, cấu hình AI>
+lô 1: 1263 passed, 5 xfailed in 812.44s
+lô 2: 773 passed in 337.69s
+# Tổng 2.036 qua, 5 xfail có từ trước (SL-T045), 0 hỏng
+
+$ gộp thử team/T-153 + team/T-142 (worktree tạm, đã gỡ): 14 file
+654 passed in 300.00s
+
+$ PYTHONUTF8=1 uv run python t153_chu.py      # script ngoài repo: ví dụ mới qua bộ kiểm thử, 0 lỗi
+$ uv run ruff check .
+All checks passed!
+$ PYTHONUTF8=1 uvx detect-secrets scan config/content.toml tests/test_t153_cau_hinh_anh.py tests/test_soi_loi_t153.py docs/team/reports/T-153-ngoi-but.md
+"results": {}       # mồi đặt tạm trong worktree: bắt được 4 mục
+```
