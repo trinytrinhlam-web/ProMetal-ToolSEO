@@ -14,10 +14,13 @@ Làm lần lượt từ bước 1 tới bước 10. Bước nào cũng có phầ
 
 1. **Cài GitHub Desktop và tải phần mềm** (mục 1). Cài GitHub Desktop, đăng nhập GitHub, chọn **File → Clone repository** → `ProMetal-ToolSEO`. Chọn thư mục lưu **trên ổ máy**: không nằm trong Google Drive, OneDrive hay thư mục ảnh.
 2. **Mở app lần đầu**: bấm đúp `run.bat` (Mac: `run.command`, mục 3).
-   - Máy chưa có `uv` thì cửa sổ đen tự cài `uv`, Python và thư viện: mất vài phút, cần mạng.
+   - Máy chưa có `uv` thì cửa sổ đen tự cài `uv`, Python và thư viện: mất vài phút, cần mạng. Bộ cài `uv` tải từ trang của nhà phát hành (astral.sh), nên làm ở mạng nhà hoặc công ty, không dùng Wi-Fi công cộng.
    - Máy đã có `uv` từ trước thì `run.bat` **không** nâng nó. Kiểm `uv --version` phải từ 0.13.4 trở lên (cuối mục 2).
+   - Lần đầu có thể thấy dòng `warning: Failed to hardlink files; falling back to full copy…` (khi thư mục phần mềm không nằm trên ổ C:): bình thường, không cần làm gì.
    - Trình duyệt mở app và báo «Chưa đặt mật khẩu đăng nhập…»: bình thường.
 3. **Đặt mật khẩu**: đóng cửa sổ đen, bấm đúp `set_password.bat`, gõ mật khẩu hai lần (chữ không hiện khi gõ). Lần đầu, việc này tự tạo file `.env` từ file mẫu `.env.example`. Bấm đúp `run.bat` lần nữa và đăng nhập.
+   - Mật khẩu cần **ít nhất 8 ký tự**. Thấy «Đã lưu mật khẩu mới…» thì nhấn phím bất kỳ để đóng cửa sổ.
+   - Đăng nhập xong, trang **Bài viết** có sẵn 3 bài mẫu nhãn «🧪 Bản demo»: dữ liệu mẫu, không phải bài thật (mục 4).
 4. **Các dòng trong file `.env`** (mục 5). Mở bằng Notepad; sửa xong thì tắt app (đóng cửa sổ đen) rồi mở lại. Không gửi file này cho ai, không đưa lên GitHub.
 
    | Dòng | Cần cho | Cách điền |
@@ -36,6 +39,7 @@ Làm lần lượt từ bước 1 tới bước 10. Bước nào cũng có phầ
 5. **Khóa AI: Gemini Flash miễn phí** (mục 7, 7.1).
    - Bản 1.0 dùng mô hình `gemini-3.8-flash` cho mọi việc AI, nên chỉ cần **một khóa Gemini** gói miễn phí, lấy ở https://aistudio.google.com/apikey. Không cần khóa Claude, ChatGPT.
    - Nhập trong app: **Cài đặt → 🔌 Kết nối** → thẻ Gemini → dán khóa → **Lưu** → **Kiểm tra**.
+   - Thẻ Gemini báo «Khóa Gemini (Google) đang được đặt trong biến môi trường của máy…»: máy có sẵn khóa đặt ngoài file `.env`, app dùng khóa đó và bỏ qua khóa nhập trong app. Đúng là khóa đang dùng thì để nguyên; muốn đổi khóa thì gỡ biến đó trước (mục 13).
    - Gói miễn phí có giới hạn:
      - AI không tìm Google (không đọc bài đối thủ);
      - có lúc báo bận (lỗi 503): đợi vài phút rồi bấm lại;
@@ -80,7 +84,7 @@ Làm lần lượt từ bước 1 tới bước 10. Bước nào cũng có phầ
 - Làm lại bước 1–5 và bước 8.
 - Bước 6: chỉ điền `.env` (có thể tạo thêm một mật khẩu ứng dụng cho máy này).
 - Bước 7: chỉ làm phần «Trên máy này» (chép file khóa bằng USB, chép xong xóa khỏi USB) và phần «Trong app».
-- Cũng có thể chép cả file `.env` bằng USB, rồi sửa những dòng có đường dẫn riêng của máy (`GOOGLE_SERVICE_ACCOUNT_FILE`, `IMAGE_FOLDERS`).
+- Cũng có thể chép cả file `.env` bằng USB (chép xong xóa khỏi USB: file có mật khẩu ứng dụng WordPress và khóa AI), rồi sửa những dòng có đường dẫn riêng của máy (`GOOGLE_SERVICE_ACCOUNT_FILE`, `IMAGE_FOLDERS`).
 - Bài đã gửi, kế hoạch, số liệu Google nằm trên website và Google, nên hai máy thấy như nhau. **Bài đang soạn dở** thì chỉ nằm trên máy đang soạn (thư mục `data`), máy kia không thấy.
 
 ---
@@ -100,7 +104,7 @@ Cách khác: trên trang GitHub của dự án, bấm **Code → Download ZIP**,
    - Nếu Windows hiện "Windows protected your PC", bấm **More info → Run anyway**.
 2. Lần đầu, cửa sổ đen sẽ tự cài `uv` (công cụ quản lý Python), Python và các thư viện. Có thể mất vài phút, cần có mạng.
 3. Trình duyệt tự mở app. Lúc này app sẽ báo **"Chưa đặt mật khẩu"**, đây là bình thường.
-4. Đóng cửa sổ đen (app sẽ tắt), rồi **bấm đúp `set_password.bat`** và nhập mật khẩu hai lần. Khi gõ mật khẩu, chữ sẽ không hiện ra.
+4. Đóng cửa sổ đen (app sẽ tắt), rồi **bấm đúp `set_password.bat`** và nhập mật khẩu hai lần (ít nhất 8 ký tự). Khi gõ mật khẩu, chữ sẽ không hiện ra. Thấy «Đã lưu mật khẩu mới…» thì nhấn phím bất kỳ để đóng cửa sổ.
 5. Bấm đúp `run.bat` lần nữa và đăng nhập.
 
 **Công cụ `uv` phải từ bản 0.13.4 trở lên.** Bản cũ hơn còn tin một chứng chỉ bảo mật đã bị lộ (lỗi GHSA-hq85-5cpj-mr62), nên kẻ xấu có thể giả kho thư viện Python để cài mã độc vào máy. Với `uv` cũ, app không mở: cửa sổ đen báo `Required uv version …` (xem mục 13). `run.bat` chỉ cài `uv` khi máy chưa có, **không tự nâng** bản đã có. Máy đã cài `uv` từ trước thì kiểm và nâng như sau:
@@ -159,7 +163,7 @@ Khóa API, mật khẩu WordPress, đường dẫn thư mục ảnh… đều n�
   - Không gửi `.env` qua email hay chat, không đưa lên GitHub (dự án đã chặn sẵn).
   - File khóa JSON (service account) của Google phải để ngoài thư mục dự án và ngoài thư mục ảnh (mục 14).
 - **Dùng trên hai máy:**
-  - Mỗi máy cần một file `.env` riêng. Có thể chép bằng USB.
+  - Mỗi máy cần một file `.env` riêng. Có thể chép bằng USB, chép xong xóa khỏi USB.
   - Bài đã gửi, kế hoạch và thứ hạng nằm trên WordPress / Google, nên hai máy luôn thấy cùng dữ liệu. Bài đang soạn dở thì chỉ nằm trên máy đang soạn (thư mục `data`).
 
 ## 6. Kết nối WordPress
@@ -665,6 +669,7 @@ Thử **một bài, một ảnh, một tab**, chọn ảnh app báo «📍 Ảnh
 | "Cài thư viện bị lỗi" (không có dòng `Required uv version` phía trên) | Chụp màn hình cửa sổ và gửi người hỗ trợ. |
 | Trình duyệt không tự mở | Tự mở trình duyệt và vào địa chỉ in trong cửa sổ đen (thường là `http://localhost:8501`). |
 | Lỡ mở app hai lần | Lần thứ hai sẽ dùng cổng khác (8502…). Nên đóng bớt một cửa sổ. |
+| Thẻ khóa AI báo «Khóa … đang được đặt trong biến môi trường của máy (được ưu tiên hơn file .env)…» | Máy có một biến môi trường (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY` hay `OPENAI_API_KEY`) đặt ngoài file `.env`. App dùng biến này, khóa nhập trong app không có hiệu lực. Đúng là khóa đang dùng thì để nguyên. Muốn đổi khóa: bấm phím Windows, gõ `environment variables` (Windows tiếng Việt: «biến môi trường»), mở **Edit environment variables for your account**, chọn dòng tên khóa đó → **Delete** → **OK**. Đóng cửa sổ đen, bấm đúp `run.bat` lại, rồi nhập khóa mới trong app. |
 | App báo "Múi giờ APP_TIMEZONE không hợp lệ" | Sửa dòng `APP_TIMEZONE` trong `.env` thành `Asia/Ho_Chi_Minh`. |
 
 ## 14. Kế hoạch và Google Sheets
