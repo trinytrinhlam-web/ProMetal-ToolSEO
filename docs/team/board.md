@@ -6,7 +6,7 @@ _Cập nhật: 2026-11-20 16:15 (Chỉ Huy B)._
 
 ## Tiến độ dự án (cho chủ dự án)
 
-**Cả dự án: khoảng 98% khối lượng việc** (còn 2 buổi thử thật cùng chủ dự án, cài thử máy thứ hai, bản 1.0) (ước tính theo số phiếu đã xong trong từng giai đoạn, cân theo độ lớn giai đoạn; giai đoạn 5, 6 chưa thiết kế nên con số còn đổi).
+**Bản 1.0 (bản thủ công): 100%, đóng gói 03/12/2026, nhãn `v1.0`** (hai buổi thử thật xong; Lá Chắn T-154 cho bật Hẹn giờ/Đăng ngay có điều kiện; ghi chú bản `docs/BAN-1.0.md`). **Bản 1.1 (chế độ tự động, T-141):** đợt 1/5 đang kiểm (T-142, T-143, T-144, T-148, T-153), đợt 2–5 chưa bắt đầu.
 
 | Giai đoạn | Hoàn thành | Đã làm được gì |
 |---|---|---|
@@ -18,7 +18,7 @@ _Cập nhật: 2026-11-20 16:15 (Chỉ Huy B)._
 | 5 · Kế hoạch, lịch, đăng bài | **100%** (đóng 10/11; công tắc Hẹn giờ/Đăng ngay chờ buổi thử thật) | **Xong cả 8 phiếu thiết kế** (T-096 → T-103) và lõi ghi trạng thái website về Sheet (T-109): trang Kế hoạch, Cài đặt → Google, trang Bài viết, bước Xuất bản thật có màn hình xác nhận (Hẹn giờ/Đăng ngay đang tắt), **nút «Cập nhật trạng thái từ website»** (T-113). Đang làm: chuẩn bị bật Hẹn giờ/Đăng ngay (T-112, T-115). Còn: thử thật trên website cùng chủ dự án trước khi bật, Lá Chắn rà soát cả giai đoạn |
 | 6 · Theo dõi thứ hạng Google | **100%** (đóng 10/11; chờ buổi thử thật Google) | **Thiết kế xong** (T-120): xem từng bài trên Google (hiển thị, click, CTR, vị trí, từ khóa), so hai kỳ, đánh dấu bài tụt hạng; chỉ đọc, dùng lại tài khoản Google đang có. **Xong đợt 1** (T-121 client chỉ đọc, T-122 cache, T-123 lõi tính toán); README mục 15 hướng dẫn việc chủ dự án làm phía Google. Đang làm đợt 2 (T-124 lấy số liệu). Chủ dự án chọn 04/11: trang mới «📈 Theo dõi», có nút «Đưa vào kế hoạch», các câu còn lại theo khuyến nghị |
 
-Trên app hôm nay chủ dự án dùng thật được trang **Soạn bài bước 1–5**: viết bài bằng AI, chọn ảnh thật cho chỗ cần ảnh, bước SEO (meta, slug, liên kết nội bộ, schema), rồi **«Gửi nháp»** lên WordPress (cần khóa API và kết nối WordPress). Kế hoạch, lịch đăng (Giai đoạn 5) và theo dõi thứ hạng (Giai đoạn 6) chưa làm.
+Bản 1.0 dùng thật được mọi trang: Soạn bài bước 1–5 (AI viết bằng Gemini Flash miễn phí, chọn ảnh, SEO, gửi Nháp; Hẹn giờ/Đăng ngay bật tay ở Cài đặt sau khi đặt tên hiển thị và mật khẩu dài cho tài khoản phần mềm), Kế hoạch (Google Sheets), 📈 Theo dõi (Search Console). Cài máy mới: README «Cài trên máy mới (bản 1.0)».
 
 ## Đang làm
 
@@ -43,7 +43,6 @@ Mỗi agent chạy ở một **phiên con** dưới phiên Chỉ Huy đang giữ
 | [T-148](tickets/T-148-loai-loi-ai-mot-lop-thu-lai.md) | Đợt 1 · G: loại lỗi AI, một lớp thử lại, đếm lượt | Thợ Máy · T-148 | `team/T-148` | Thợ Máy xong 1e29c45; Soi Lỗi đang kiểm | [Thợ Máy](reports/T-148-tho-may.md) |
 | [T-144](tickets/T-144-loi-dan-bai-che-do-tu-dong.md) | Đợt 1 · C: lời dặn bài chế độ tự động | Ngòi Bút · T-144 | `team/T-144` | Ngòi Bút 7e4791d; Soi Lỗi 1dc7d75 ĐẠT; Lá Chắn rút gọn (Fable) 4b8fe56 **ĐẠT CÓ ĐIỀU KIỆN**; chờ gộp đợt 1 | [Ngòi Bút](reports/T-144-ngoi-but.md) · [Soi Lỗi](reports/T-144-soi-loi.md) · [Lá Chắn](reports/T-144-la-chan.md) |
 | [T-153](tickets/T-153-khuon-prompt-anh-chi-tiet.md) | Đợt 1 · M: khuôn prompt ảnh chi tiết (13 thành phần) | Ngòi Bút · T-153 | `team/T-153` (từ team/T-144) | Ngòi Bút b77bbe9; Soi Lỗi đang kiểm | [Ngòi Bút](reports/T-153-ngoi-but.md) |
-| [T-155](tickets/T-155-dong-goi-ban-1-0.md) | Đóng gói bản 1.0 (thư mục + run.bat): README cài máy mới, docs/BAN-1.0.md, cài thử bản sạch (chủ dự án 03/12) | Thư Ký, Soi Lỗi | `team/T-155` | Chờ chỗ | — |
 | T-145 → T-147, T-149 → T-152 | Đợt 2–5 chế độ tự động (D, E, F, H, J, K, L) theo thứ tự gộp T-141 mục 7.3 | — | — | Chờ đợt trước | — |
 
 ## Chờ
@@ -71,6 +70,7 @@ Các việc này bắt đầu trước khi có đội agent. Khi xong, Chỉ Huy
 
 | Phiếu | Việc | Agent | Ngày xong | Kết quả |
 |---|---|---|---|---|
+| [T-155](tickets/T-155-dong-goi-ban-1-0.md) | Đóng gói bản 1.0 (thư mục + `run.bat`): README «Cài trên máy mới (bản 1.0)», ghi chú bản `docs/BAN-1.0.md` | Thư Ký, Soi Lỗi | 2026-12-03 | [Thư Ký](reports/T-155-thu-ky.md) · [Soi Lỗi](reports/T-155-soi-loi.md): cài thử bản sạch **ĐẠT** · [Lá Chắn](reports/T-155-la-chan.md) (Fable) 2 lượt **ĐẠT**. 6 file test đọc README 172 qua. Nhãn **`v1.0`** |
 | [T-154](tickets/T-154-la-chan-doc-thu-that-hen-gio.md) | Lá Chắn đọc kết quả buổi thử thật Hẹn giờ/Đăng ngay (T-128) | Lá Chắn | 2026-12-03 | [Kết quả buổi thử](reports/T-154-thu-that-hen-gio.md) · [Lá Chắn](reports/T-154-la-chan.md) (Fable): **CHO BẬT CÓ ĐIỀU KIỆN** — (b) KHÔNG ĐỔI 3/3, (e) ĐẠT; chủ dự án đặt tên hiển thị + mật khẩu dài cho tài khoản phần mềm trước bài hẹn giờ đầu; 3 chỗ giao diện → phiếu sau. Gộp main 7334c3e |
 | [T-139](tickets/T-139-la-chan-doc-thu-that-google.md) | Lá Chắn đọc kết quả buổi thử thật Google (T-133) | Lá Chắn | 2026-11-20 | [Kết quả buổi thử](reports/T-139-thu-that-google.md) · [Lá Chắn](reports/T-139-la-chan.md) (Fable): **CHO DÙNG** trang 📈 Theo dõi, «Đưa vào kế hoạch» |
 | [T-138](tickets/T-138-tam-dung-gemini-flash.md) | Tạm dùng Gemini Flash miễn phí cho mọi việc AI; nghiên cứu tắt tìm web bỏ đối thủ bịa; test ghim cấu hình kiểm điều bảo vệ; test không ghi data/ thật | Thợ Máy | 2026-11-20 | [Thợ Máy](reports/T-138-tho-may.md) 2 lượt · [Soi Lỗi](reports/T-138-soi-loi.md) rút gọn: ĐẠT CÓ ĐIỀU KIỆN · [Lá Chắn](reports/T-138-la-chan.md) rút gọn (Fable): **ĐẠT CÓ ĐIỀU KIỆN** (B.1 [bat-du], B.2 PREVIEW_CACHE_DIR → T-143, B.3 khi quay lại Claude). Gộp `main` f6ec79b, Windows 24.516 test qua, 0 hỏng |

@@ -59,6 +59,13 @@ Chỉ Huy B, cập nhật 2026-10-26 18:55. Agent chạy ở phiên con dưới 
 
 _Mục mới nhất ở trên cùng._
 
+### 2026-12-03 15:30 · Chỉ Huy B
+
+- Chủ dự án 03/12: đóng gói bản 1.0 ngay (thư mục + `run.bat`, không `.exe`); chế độ tự động vào bản 1.1.
+- Gộp T-154 (Lá Chắn cho bật Hẹn giờ/Đăng ngay có điều kiện) và T-155 (README cài máy mới, `docs/BAN-1.0.md`; cài thử bản sạch ĐẠT). Nhãn `v1.0`.
+- Bản 1.1 đợt 1: T-142, T-144, T-153 qua Lá Chắn; T-148 Lá Chắn đầy đủ đang chạy lại phần 3 test (phiên khởi động lại); T-143 chờ lượt đột biến. Gộp cả đợt một lượt test toàn bộ (chú ý `registry.py` giữa T-142 và T-148).
+- Phiếu dọn sau 1.0: ghi ở cuối phiếu T-155.
+
 ### 2026-11-20 16:15 · Chỉ Huy B
 
 - 18/11: nối Google xong, buổi thử Google (T-133) đạt, Lá Chắn T-139 cho dùng trang Theo dõi. Chủ dự án chốt ảnh AI miễn phí qua Cloudflare, ảnh thư mục tự chọn (T-140), rồi 19/11 chế độ tự động duyệt một lần ở bước cuối (T-141); 12 phiếu T-142 → T-153.

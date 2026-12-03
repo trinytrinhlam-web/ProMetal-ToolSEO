@@ -8,7 +8,7 @@
 | Giai đoạn | Bản 1.0 |
 | Mức ưu tiên | Cao |
 | Phụ thuộc | `main` hiện tại (T-137, T-138 đã gộp); T-154 (Lá Chắn đọc kết quả thử Hẹn giờ/Đăng ngay) — ghi chú bản ghi đúng kết luận đó |
-| Trạng thái | Mới |
+| Trạng thái | Xong (gộp `main` 2026-12-03, nhãn `v1.0`) |
 
 ## Quyết định của chủ dự án (2026-12-03)
 
@@ -29,7 +29,7 @@
 
 ## Tiêu chí xong
 
-- [ ] Việc 1–3; báo cáo `docs/team/reports/T-155-thu-ky.md` (Tóm tắt cho chủ dự án) và phần cài thử `docs/team/reports/T-155-soi-loi.md`; `detect-secrets` (`PYTHONUTF8=1`) sạch
+- [x] Việc 1–3; báo cáo `docs/team/reports/T-155-thu-ky.md` (Tóm tắt cho chủ dự án) và phần cài thử `docs/team/reports/T-155-soi-loi.md`; `detect-secrets` (`PYTHONUTF8=1`) sạch
 
 ## Kiểm thử và kiểm định
 
@@ -38,3 +38,5 @@
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-12-03 theo quyết định của chủ dự án. Worktree `wt-T-155`, nhánh `team/T-155` từ `main`.
+- 2026-12-03 15:30 (Chỉ Huy B): Thư Ký `d258a6b`; Lá Chắn rút gọn (Fable 5.1) `ccbd88e` **ĐẠT**, 2 góp ý Thấp; Soi Lỗi cài thử bản sạch `89e528c` **ĐẠT** (0 chỗ sai, R-1 → R-4). Chỉ Huy B sửa README theo 6 góp ý (`621bca3`); Lá Chắn lượt 2 `3f8133e` **ĐẠT** (gợi ý chữ Thấp: khuyên gỡ biến môi trường khóa AI, nhập khóa trong app — giữ câu hiện tại, đã báo chủ dự án). 6 file test đọc README trong `wt-T-155`: 172 qua. Gộp `main`, gắn nhãn `v1.0`.
+- Phiếu dọn sau 1.0 (từ cài thử): G-2 thẻ 📅 Hẹn giờ, đăng còn câu «Chỉ bật sau buổi thử thật trên website cùng Chỉ Huy.» (cũ sau T-154); G-3 `run.bat` chạy `uv sync` cài cả nhóm dev (cân nhắc `--no-dev`); G-4 ô tải file trang Kế hoạch ghi «tối đa 1 MB» nhưng dòng mặc định Streamlit ghi «200MB per file». G-1 (máy chủ dự án có biến môi trường `GEMINI_API_KEY` đè `.env`): đã báo chủ dự án.
