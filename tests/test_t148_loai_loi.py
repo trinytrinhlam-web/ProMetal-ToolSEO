@@ -2,9 +2,11 @@
 
 - Lớp provider đặt ``kind`` từ mã lỗi số và trạng thái chuỗi cố định (thiết kế T-141 2.4,
   LC-T141-13); câu tiếng Việt giữ nguyên (so từng chữ với câu cũ).
-- 429 có chữ thanh toán đã dùng từ trước (``billing``, ``credit``, ``prepayment``) là
-  ``quota_day``; mọi 429 khác là ``rate``. Hàm đọc chi tiết lỗi 429 (QuotaFailure «PerDay»,
-  RetryInfo) có test nhưng **đang tắt** bằng ``READ_QUOTA_DETAILS``.
+- 429 của Gemini xếp theo chi tiết lỗi (lượt 2, Chỉ Huy chốt 03/12, SL-T148-5): QuotaFailure có
+  «PerDay» là ``quota_day``; «PerMinute» hay không rõ ngày là ``rate``, kèm ``retry_after`` từ
+  RetryInfo (trần 120). Chữ «billing» (có trong câu chung của Google cả khi chỉ vượt hạn mức theo
+  phút) không còn quyết định; chữ hết tiền trả trước (``credit``, ``prepayment``) khi không có chi
+  tiết hạn mức vẫn là ``quota_day``.
 - Câu báo không bao giờ chép chữ máy chủ (S2): dấu nhận ``MAY-CHU-T148`` không lọt ra.
 
 Thư viện thật của từng hãng chạy với đường truyền giả (``MockTransport``), không gọi mạng.
@@ -151,7 +153,8 @@ def gemini_status(code: int, status: str | None, message: str = SERVER, details=
     return lambda request: httpx.Response(code, json={"error": error})
 
 
-GEMINI_RATE = "Gemini đang giới hạn số lần gọi. Đợi một phút rồi thử lại."
+GEMINI_RATE = "Gemini đang giới hạn số lần gọi, đợi ít giây rồi thử lại."  # lượt 2, câu mới
+QUOTA_DAY = "Tài khoản Gemini đã hết tiền hoặc hết hạn mức (quota) trong ngày."
 GEMINI_CASES = [
     (500, "INTERNAL", "busy", "Gemini báo lỗi 500. Thử lại sau ít phút."),
     (502, None, "busy", "Gemini báo lỗi 502. Thử lại sau ít phút."),
@@ -176,12 +179,18 @@ def test_gemini_status_codes_give_kind_and_same_message(code, status, kind, mess
     assert (error.kind, str(error), error.retry_after) == (kind, message, None)
 
 
-@pytest.mark.parametrize("word", ["billing", "credit", "prepayment"])
-def test_gemini_429_with_billing_words_is_quota_day(word):
+@pytest.mark.parametrize(
+    ("word", "kind"),
+    [("billing", "rate"), ("credit", "quota_day"), ("prepayment", "quota_day")],
+    ids=["billing", "credit", "prepayment"],
+)
+def test_gemini_429_without_quota_details_by_words(word, kind):
+    # Không có chi tiết hạn mức: «billing» có cả khi chỉ vượt hạn mức theo phút (SL-T148-5) nên là
+    # «rate»; chữ hết tiền trả trước (credit, prepayment) vẫn là hết lượt.
     handler = gemini_status(429, "RESOURCE_EXHAUSTED", f"{SERVER} please check your {word}")
     error = caught(gemini(handler), "gemini")
-    assert error.kind == "quota_day"
-    assert str(error) == "Tài khoản Gemini đã hết tiền hoặc hết hạn mức (quota) trong ngày."
+    assert error.kind == kind
+    assert str(error) == (QUOTA_DAY if kind == "quota_day" else GEMINI_RATE)
 
 
 def test_gemini_bad_key_400_is_auth():
@@ -269,51 +278,61 @@ def test_gemini_answers_that_cannot_be_used(response, kind, message):
         assert str(error) == message
 
 
-# ------------------------------------------------- chi tiết lỗi 429 (đang tắt, LC-T141-13)
+# ------------------------------------- chi tiết lỗi 429 (lượt 2: đọc trước mọi chữ, SL-T148-5)
 
+QUOTA_FAILURE = "type.googleapis.com/google.rpc.QuotaFailure"
 PER_DAY = {
-    "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+    "@type": QUOTA_FAILURE,
     "violations": [{"quotaMetric": "m", "quotaId": "GenerateRequestsPerDayPerProjectPerModel"}],
 }
 PER_MINUTE = {
-    "@type": "type.googleapis.com/google.rpc.QuotaFailure",
-    "violations": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}],
+    "@type": QUOTA_FAILURE,
+    "violations": [
+        {
+            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+            "quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier",
+        }
+    ],
 }
+PER_DAY_METRIC = {"@type": QUOTA_FAILURE, "violations": [{"quotaMetric": "RequestsPerDay"}]}
+# Câu chung của Google trong lỗi 429 (diễn đàn Google AI, 2025): có «billing» cả khi chỉ vượt hạn
+# mức theo phút.
+REAL_TEXT = f"{SERVER} You exceeded your current quota, please check your plan and billing details."
 
 
 def retry_info(delay):
     return {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}
 
 
-def test_reading_429_details_is_off_until_the_real_shape_is_seen():
-    # Tắt tới khi Chỉ Huy chép được khuôn thật ở buổi thử (T-141 7.4.2): mọi 429 là «rate».
-    assert gemini_provider.READ_QUOTA_DETAILS is False
-    handler = gemini_status(429, "RESOURCE_EXHAUSTED", details=[PER_DAY, retry_info("13s")])
-    error = caught(gemini(handler), "gemini")
-    assert (error.kind, error.retry_after) == ("rate", None)
-
-
 @pytest.mark.parametrize(
     ("details", "kind", "retry_after"),
     [
+        ([PER_MINUTE, retry_info("7s")], "rate", 7.0),
         ([PER_DAY, retry_info("13s")], "quota_day", 13.0),
-        ([PER_MINUTE, retry_info("1.5s")], "rate", 1.5),
+        (None, "rate", None),
         ([retry_info("600s")], "rate", 120.0),
         ([PER_MINUTE], "rate", None),
+        ([PER_DAY_METRIC], "quota_day", None),
     ],
-    ids=["theo-ngay", "theo-phut", "tran-120", "khong-retry-info"],
-)
-def test_when_turned_on_429_details_set_kind_and_retry_after(
-    monkeypatch, details, kind, retry_after
-):
-    monkeypatch.setattr(gemini_provider, "READ_QUOTA_DETAILS", True)
-    error = caught(gemini(gemini_status(429, "RESOURCE_EXHAUSTED", details=details)), "gemini")
+    ids=["that-theo-phut", "that-theo-ngay", "that-khong-chi-tiet", "chi-retry-tran-120",
+         "theo-phut-khong-retry", "perday-o-metric"],
+)  # fmt: skip
+def test_gemini_429_real_shapes_go_by_quota_details(details, kind, retry_after):
+    # Hai dạng thân lỗi thật của Google (có và không có chi tiết), câu chung luôn có «billing».
+    handler = gemini_status(429, "RESOURCE_EXHAUSTED", REAL_TEXT, details=details)
+    error = caught(gemini(handler), "gemini")
     assert (error.kind, error.retry_after) == (kind, retry_after)
-    # Câu báo là câu đã có sẵn trong mã (không chép chữ trong chi tiết lỗi).
-    assert str(error) in {
-        "Gemini đang giới hạn số lần gọi. Đợi một phút rồi thử lại.",
-        "Tài khoản Gemini đã hết tiền hoặc hết hạn mức (quota) trong ngày.",
-    }
+    # Câu báo là câu cố định trong mã (không chép chữ trong chi tiết lỗi).
+    assert str(error) == (QUOTA_DAY if kind == "quota_day" else GEMINI_RATE)
+
+
+def test_gemini_429_details_decide_before_money_words():
+    # Có chi tiết hạn mức theo phút thì chữ hết tiền trong câu không làm thành «quota_day».
+    handler = gemini_status(
+        429, "RESOURCE_EXHAUSTED", f"{SERVER} prepayment credit", details=[PER_MINUTE]
+    )
+    error = caught(gemini(handler), "gemini")
+    assert (error.kind, str(error)) == ("rate", GEMINI_RATE)
 
 
 @pytest.mark.parametrize(
@@ -323,20 +342,25 @@ def test_when_turned_on_429_details_set_kind_and_retry_after(
      {"error": {"details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure",
                              "violations": "x"}]}},
      {"error": {"details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure",
-                             "violations": [{"quotaId": 5}, "x"]}]}},
+                             "violations": [1, "x"]}]}},
      {"error": {"details": [{"@type": "QuotaFailure", "violations": [{"quotaId": "PerDay"}]}]}}],
     ids=["none", "chuoi", "list", "error-chuoi", "details-chuoi", "phan-tu-la", "violations-chuoi",
-         "quotaid-so", "type-sai"],
+         "violations-khong-dict", "type-sai"],
 )  # fmt: skip
 def test_quota_details_ignores_unknown_shapes(details):
-    assert quota_details(details) == (False, None)
+    assert quota_details(details) == (False, False, None)
 
 
 def test_quota_details_reads_wrapped_and_unwrapped_error():
-    assert quota_details({"error": {"details": [PER_DAY]}}) == (True, None)
-    assert quota_details({"details": [PER_DAY, retry_info("2s")]}) == (True, 2.0)
+    assert quota_details({"error": {"details": [PER_DAY]}}) == (True, True, None)
+    assert quota_details({"details": [PER_DAY, retry_info("2s")]}) == (True, True, 2.0)
+    assert quota_details({"error": {"details": [PER_MINUTE]}}) == (True, False, None)
+    # Một violations dạng dict có quotaId lạ (số): có chi tiết hạn mức, không phải theo ngày.
+    odd = {"@type": QUOTA_FAILURE, "violations": [{"quotaId": 5}, "x"]}
+    assert quota_details({"error": {"details": [odd]}}) == (True, False, None)
     # Đọc tối đa 20 phần tử (phòng JSON lạ rất dài).
     assert quota_details({"error": {"details": [retry_info("x")] * 20 + [PER_DAY]}}) == (
+        False,
         False,
         None,
     )

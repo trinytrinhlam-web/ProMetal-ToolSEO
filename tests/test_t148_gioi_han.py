@@ -1,8 +1,9 @@
 """T-148 (Thợ Máy): ``seo_app/ai/limits.py`` — mục ``[auto]``, ngày giờ Thái Bình Dương, giãn nhịp.
 
-- ``[auto]`` chịu lỗi: thiếu mục, thiếu khóa thì mặc định (6 giây; 0 lần/ngày = chưa biết). Sai
-  dạng (``bool``, chữ, ngoài khoảng 1–120 giây, 0–100.000 lần) thì câu tiếng Việt chỉ nêu
-  ``config/ai.toml`` và ``[auto]``, không đường dẫn đầy đủ.
+- ``[auto]`` chịu lỗi (LC-T144-4, lượt 2): thiếu mục, thiếu khóa thì mặc định (6 giây; 0 lần/ngày
+  = chưa biết). Giá trị không dùng được (``bool``, chữ, ngoài khoảng 0–600 giây, 0–100.000 lần, số
+  nguyên rất dài) hay file không đọc được thì cũng dùng mặc định của chỗ đó, kèm câu cảnh báo cố
+  định chỉ nêu ``config/ai.toml``, ``[auto]``, tên khóa; không ném lỗi, không chép chữ file.
 - ``pacific_day`` qua hai mốc đổi giờ của Mỹ năm 2026 (8/3 và 1/11); ``reset_at_vn`` là 15:00 giờ
   Việt Nam mùa đông, 14:00 mùa hè.
 - ``seconds_to_wait`` là hàm thuần (không ``sleep``); ``daily_limit_reached`` không chặn khi trần 0.
@@ -14,13 +15,16 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from seo_app.ai.base import AIError
 from seo_app.ai.limits import (
     DEFAULT_MIN_SECONDS,
     DEFAULT_REQUESTS_PER_DAY,
+    FILE_WARNING,
     MIN_SECONDS_RANGE,
     PACIFIC,
     REQUESTS_PER_DAY_RANGE,
+    REQUESTS_PER_DAY_WARNING,
+    SECONDS_WARNING,
+    SECTION_WARNING,
     VIETNAM,
     AutoLimits,
     daily_limit_reached,
@@ -61,7 +65,8 @@ def test_defaults_match_t144_keys():
     ids=["khong-muc", "muc-rong", "khoa-la", "muc-khac"],
 )
 def test_missing_section_or_keys_give_defaults(tmp_path, body):
-    assert load_auto_limits(toml(tmp_path, body)) == AutoLimits(6, 0)
+    limits = load_auto_limits(toml(tmp_path, body))
+    assert limits == AutoLimits(6, 0) and limits.warnings == ()  # thiếu thì không cảnh báo
 
 
 @pytest.mark.parametrize(
@@ -69,68 +74,83 @@ def test_missing_section_or_keys_give_defaults(tmp_path, body):
     [
         ("[auto]\nmin_seconds_between_calls = 12\n", AutoLimits(12, 0)),
         ("[auto]\ngemini_requests_per_day = 250\n", AutoLimits(6, 250)),
-        ("[auto]\nmin_seconds_between_calls = 1\ngemini_requests_per_day = 0\n", AutoLimits(1, 0)),
-        ("[auto]\nmin_seconds_between_calls = 120\ngemini_requests_per_day = 100000\n",
-         AutoLimits(120, 100_000)),
+        ("[auto]\nmin_seconds_between_calls = 0\ngemini_requests_per_day = 0\n", AutoLimits(0, 0)),
+        ("[auto]\nmin_seconds_between_calls = 600\ngemini_requests_per_day = 100000\n",
+         AutoLimits(600, 100_000)),
         ("[auto]\nmin_seconds_between_calls = 6.5\n", AutoLimits(6.5, 0)),
+        ("[auto]\nmin_seconds_between_calls = 121\n", AutoLimits(121, 0)),
     ],
-    ids=["giay-12", "ngay-250", "nho-nhat", "lon-nhat", "giay-le"],
+    ids=["giay-12", "ngay-250", "nho-nhat", "lon-nhat", "giay-le", "giay-121"],
 )  # fmt: skip
 def test_valid_values_are_read(tmp_path, body, expected):
     limits = load_auto_limits(toml(tmp_path, body))
-    assert limits == expected
+    assert limits == expected and limits.warnings == ()
     assert isinstance(limits.min_seconds_between_calls, float)
     assert isinstance(limits.gemini_requests_per_day, int)
 
 
-SECONDS_BAD = ["true", "false", '"6"', "0", "0.5", "121", "-6", "nan", "inf", "[6]"]
-PER_DAY_BAD = ["true", '"250"', "-1", "100001", "2.5", "nan", "[1]"]
+LONG_NUMBER = "1" + "0" * 400  # số nguyên rất dài: tomllib nhận, không đổi được sang float
+SECONDS_BAD = ["true", "false", '"6"', "601", "-6", "-0.5", "nan", "inf", "[6]", LONG_NUMBER]
+PER_DAY_BAD = ["true", '"250"', "-1", "100001", "2.5", "nan", "[1]", LONG_NUMBER]
 
 
-@pytest.mark.parametrize("value", SECONDS_BAD, ids=lambda v: f"giay-{v}")
-def test_bad_seconds_give_clear_error(tmp_path, value):
-    path = toml(tmp_path, f"[auto]\nmin_seconds_between_calls = {value}\n")
-    with pytest.raises(AIError) as info:
-        load_auto_limits(path)
-    message = str(info.value)
-    assert "config/ai.toml" in message and "[auto]" in message
-    assert "min_seconds_between_calls" in message and f"{MIN_SECONDS_RANGE[0]} tới" in message
-    assert str(tmp_path) not in message and str(tmp_path.name) not in message
+def assert_fixed_warning(limits, warning, tmp_path):
+    # Câu cố định trong mã: không chép chữ file, không lộ đường dẫn của máy.
+    assert limits.warnings == (warning,)
+    assert "config/ai.toml" in warning and "[auto]" in warning
+    assert str(tmp_path) not in warning and tmp_path.name not in warning
 
 
-@pytest.mark.parametrize("value", PER_DAY_BAD, ids=lambda v: f"ngay-{v}")
-def test_bad_requests_per_day_give_clear_error(tmp_path, value):
-    path = toml(tmp_path, f"[auto]\ngemini_requests_per_day = {value}\n")
-    with pytest.raises(AIError) as info:
-        load_auto_limits(path)
-    message = str(info.value)
-    assert "config/ai.toml" in message and "[auto]" in message
-    assert "gemini_requests_per_day" in message and f"{REQUESTS_PER_DAY_RANGE[1]}" in message
-    assert str(tmp_path) not in message
+@pytest.mark.parametrize("value", SECONDS_BAD, ids=lambda v: f"giay-{v[:8]}")
+def test_bad_seconds_use_default_and_warn(tmp_path, value):
+    # Số lần mỗi ngày ghi đúng vẫn được dùng; chỉ số giây lấy mặc định.
+    body = f"[auto]\nmin_seconds_between_calls = {value}\ngemini_requests_per_day = 250\n"
+    limits = load_auto_limits(toml(tmp_path, body))
+    assert limits == AutoLimits(6, 250)
+    assert_fixed_warning(limits, SECONDS_WARNING, tmp_path)
+    assert "min_seconds_between_calls" in SECONDS_WARNING and "0 tới 600" in SECONDS_WARNING
+
+
+@pytest.mark.parametrize("value", PER_DAY_BAD, ids=lambda v: f"ngay-{v[:8]}")
+def test_bad_requests_per_day_use_default_and_warn(tmp_path, value):
+    body = f"[auto]\nmin_seconds_between_calls = 12\ngemini_requests_per_day = {value}\n"
+    limits = load_auto_limits(toml(tmp_path, body))
+    assert limits == AutoLimits(12, 0)
+    assert_fixed_warning(limits, REQUESTS_PER_DAY_WARNING, tmp_path)
+    assert f"{REQUESTS_PER_DAY_RANGE[1]}" in REQUESTS_PER_DAY_WARNING
+
+
+def test_both_bad_values_give_both_warnings(tmp_path):
+    body = '[auto]\nmin_seconds_between_calls = "x"\ngemini_requests_per_day = -1\n'
+    limits = load_auto_limits(toml(tmp_path, body))
+    assert limits == AutoLimits(6, 0)
+    assert limits.warnings == (SECONDS_WARNING, REQUESTS_PER_DAY_WARNING)
 
 
 @pytest.mark.parametrize("body", ['auto = "6"\n', "auto = 6\n", "auto = [1, 2]\n"])
-def test_auto_that_is_not_a_section_gives_clear_error(tmp_path, body):
+def test_auto_that_is_not_a_section_uses_defaults(tmp_path, body):
     # Khóa trần phải đứng trước mọi mục [..] mới là khóa của gốc file.
     path = tmp_path / "ai.toml"
     path.write_text(body + TASKS, encoding="utf-8")
-    with pytest.raises(AIError, match=r"config/ai\.toml: mục \[auto\] viết sai dạng"):
-        load_auto_limits(path)
+    limits = load_auto_limits(path)
+    assert limits == AutoLimits(6, 0)
+    assert_fixed_warning(limits, SECTION_WARNING, tmp_path)
 
 
-def test_file_problems_name_only_config_ai_toml(tmp_path):
-    missing = tmp_path / "khong-co" / "ai.toml"
-    with pytest.raises(AIError) as info:
-        load_auto_limits(missing)
-    assert str(info.value) == "Không thấy file cấu hình AI: config/ai.toml."
-    broken = toml(tmp_path, "[auto\n")
-    with pytest.raises(AIError, match="viết sai cú pháp") as info:
-        load_auto_limits(broken)
-    assert str(tmp_path) not in str(info.value)
-    latin = tmp_path / "latin.toml"
-    latin.write_bytes(b"# Ghi ch\xfa (Notepad l\xfau sai m\xe3)\n[auto]\n")  # byte lẻ, không UTF-8
-    with pytest.raises(AIError, match="UTF-8"):
-        load_auto_limits(latin)
+@pytest.mark.parametrize(
+    "content",
+    [None, b"[auto\nmin_seconds_between_calls = 6\n", b"[auto]\nkhoa = 1\nkhoa = 2\n",
+     b"# Ghi ch\xfa (Notepad l\xfau sai m\xe3)\n[auto]\n", b"[auto]\nx = " + b"[" * 3000],
+    ids=["thieu-file", "sai-cu-phap", "khoa-lap", "khong-utf8", "long-qua-sau"],
+)  # fmt: skip
+def test_file_problems_use_defaults_without_copying_file_text(tmp_path, content):
+    path = tmp_path / "ai.toml"
+    if content is not None:
+        path.write_bytes(content)
+    limits = load_auto_limits(path)  # không ném lỗi: app không sập (LC-T144-4)
+    assert limits == AutoLimits(6, 0)
+    assert_fixed_warning(limits, FILE_WARNING, tmp_path)
+    assert "khoa" not in FILE_WARNING and "line" not in FILE_WARNING  # không có lời của tomllib
 
 
 def test_utf8_bom_is_accepted(tmp_path):
@@ -142,6 +162,7 @@ def test_utf8_bom_is_accepted(tmp_path):
 def test_committed_config_loads_within_ranges():
     # T-144 thêm [auto] sau: test không ghim giá trị, chỉ đòi đọc được và nằm trong khoảng.
     limits = load_auto_limits()
+    assert limits.warnings == ()
     assert MIN_SECONDS_RANGE[0] <= limits.min_seconds_between_calls <= MIN_SECONDS_RANGE[1]
     assert REQUESTS_PER_DAY_RANGE[0] <= limits.gemini_requests_per_day <= REQUESTS_PER_DAY_RANGE[1]
 

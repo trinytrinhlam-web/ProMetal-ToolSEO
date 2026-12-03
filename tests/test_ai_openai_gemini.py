@@ -458,12 +458,14 @@ def test_legacy_model_detection(model, legacy):
         (gm_error(404, "not found", "NOT_FOUND"), "config/ai.toml"),
         (gm_error(429, "Resource exhausted", "RESOURCE_EXHAUSTED"), "giới hạn số lần gọi"),
         (
+            # Câu chung của Google có cả khi chỉ vượt hạn mức theo phút; không có chi tiết hạn mức
+            # theo ngày thì là «giới hạn số lần gọi» (T-148 lượt 2, Chỉ Huy chốt 03/12, R5).
             gm_error(
                 429,
                 "You exceeded your current quota, please check your plan and billing details.",
                 "RESOURCE_EXHAUSTED",
             ),
-            "hết tiền",
+            "giới hạn số lần gọi",
         ),
         (gm_error(500, "internal", "INTERNAL"), "500"),
         (gm_error(503, "unavailable", "UNAVAILABLE"), "503"),

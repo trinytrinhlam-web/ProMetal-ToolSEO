@@ -169,7 +169,7 @@ class AnthropicProvider:
                 raise bad_request_error("Anthropic", task, _error_type(exc)) from exc
             raise AIError(
                 f"Anthropic báo lỗi {exc.status_code}. Thử lại sau ít phút.",
-                kind=status_kind(exc.status_code),
+                kind=_status_error_kind(exc),
             ) from exc
         except anthropic.APIError as exc:
             # Các lỗi còn lại của thư viện (dữ liệu trả về sai dạng…): chỉ nêu tên lỗi, không
@@ -218,6 +218,19 @@ def _error_type(exc: anthropic.APIStatusError) -> object:
     body = getattr(exc, "body", None)
     error = body.get("error") if isinstance(body, dict) else None
     return error.get("type") if isinstance(error, dict) else None
+
+
+# Lỗi đến giữa luồng trả lời (sự kiện «error» của SSE sau mã 200): thư viện dựng APIStatusError mang
+# mã 200, nên đọc loại lỗi cố định trong ``{"error": {"type": …}}`` (chuỗi cố định, như trạng thái
+# UNAVAILABLE của Gemini; SL-T148-1). Câu báo giữ như cũ.
+_STREAM_ERROR_KINDS = {"overloaded_error": "busy", "api_error": "busy", "rate_limit_error": "rate"}
+
+
+def _status_error_kind(exc: anthropic.APIStatusError) -> str:
+    kind = status_kind(exc.status_code)
+    if kind == "other":
+        kind = _STREAM_ERROR_KINDS.get(str(_error_type(exc)), "other")
+    return kind
 
 
 def _schema_error(task: TaskConfig, cls: type[AIError]) -> AIError:

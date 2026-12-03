@@ -338,11 +338,6 @@ def stream_error(error_type: str):
     return anthropic_stream(("error", event))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T148-1: lỗi đến giữa luồng SSE (mã 200) thành APIStatusError status_code 200, "
-    "status_kind(200) = other; nên đọc loại lỗi cố định error.type như Gemini đọc status",
-)
 @pytest.mark.parametrize(
     ("error_type", "kind"),
     [("overloaded_error", "busy"), ("api_error", "busy"), ("rate_limit_error", "rate")],
@@ -379,11 +374,6 @@ def gemini_429(quota_id: str, delay: str = "7s"):
     return lambda vendor, mod, request, n: mod.Response(429, json={"error": error})
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T148-5: câu 429 thật của Gemini có chữ «billing» cả khi chỉ vượt hạn mức theo phút; "
-    "phiếu (yêu cầu 3) xếp mọi 429 có «billing» là quota_day, lượt chạy tự động sẽ dừng cả lô",
-)
 def test_gemini_429_theo_phut_khuon_that_la_rate(wire):
     error = failed(wire, "gemini", gemini_429(PER_MINUTE), single=True)
     assert len(wire.calls) == 1
@@ -413,11 +403,6 @@ def test_che_cfut_o_moi_cho(template):
     assert BODY not in text and "[đã ẩn]" in text
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T148-2: tài liệu Cloudflare (token-formats) có cfat_ (token tài khoản, dùng được "
-    "Workers AI) và cfk_ (Global API Key); mẫu chỉ có cfut_",
-)
 @pytest.mark.parametrize("prefix", ["cfat_", "cfk_"], ids=["cfat", "cfk"])
 def test_che_token_cloudflare_cac_tien_to_khac(prefix):
     text = redact_secrets(f"Lỗi khi gọi Cloudflare: {prefix}{BODY}{CHECK}")
@@ -488,11 +473,6 @@ def toml(tmp_path, body: str):
     return path
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T148-3: LC-T144-4 (Lá Chắn T-144, 20/11 13:31, sau khi viết mã) đòi giá trị "
-    "[auto] sai thì dùng 6 và 0, câu báo cố định, app không sập; mã hiện báo AIError dừng",
-)
 @pytest.mark.parametrize(
     "line",
     [
@@ -512,10 +492,6 @@ def test_auto_sai_gia_tri_dung_mac_dinh(tmp_path, line):
     assert load_auto_limits(toml(tmp_path, f"[auto]\n{line}\n")) == AutoLimits(6, 0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T148-4: math.isfinite(số nguyên > ~1e308) ném OverflowError (không phải AIError)",
-)
 def test_auto_so_nguyen_rat_lon_khong_lot_overflow(tmp_path):
     path = toml(tmp_path, "[auto]\nmin_seconds_between_calls = 1" + "0" * 400 + "\n")
     try:
@@ -525,10 +501,6 @@ def test_auto_so_nguyen_rat_lon_khong_lot_overflow(tmp_path):
     assert limits == AutoLimits(6, 0)  # cách của LC-T144-4: dùng mặc định
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T148-4: clamp_retry_after(10**400) ném OverflowError; dựng AIError cũng hỏng theo",
-)
 def test_retry_after_so_nguyen_rat_lon_bi_chan_tran():
     assert clamp_retry_after(10**400) in (120.0, None)
     assert AIError("x", kind="rate", retry_after=10**400).retry_after in (120.0, None)

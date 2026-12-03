@@ -33,7 +33,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 import httpx
 import pydantic
@@ -74,11 +74,11 @@ RETRY = types.HttpRetryOptions(attempts=3)
 # Lượt chạy tự động (T-148, LC-T141-12): thư viện không tự thử lại (thư viện tự thử lại thì sổ đếm
 # của app không thấy các request đó); mọi lần thử lại do lượt chạy làm.
 SINGLE_ATTEMPT = types.HttpRetryOptions(attempts=1)
-# Đọc chi tiết lỗi 429 (google.rpc QuotaFailure, RetryInfo trong error.details) để nhận ra hết hạn
-# mức theo ngày và số giây máy chủ bảo chờ. TẮT tới khi Chỉ Huy chép được khuôn thật ở buổi thử
-# (T-141 7.4.2, LC-T141-13): tài liệu Google (19/11) không ghi trường nào như vậy. Tới đó mọi 429
-# không có chữ thanh toán là «rate».
-READ_QUOTA_DETAILS = False
+# Lỗi 429: xếp loại theo chi tiết lỗi (google.rpc QuotaFailure, RetryInfo trong error.details),
+# không theo chữ «billing» (Chỉ Huy chốt 03/12, SL-T148-5). Câu chung của Google («…check your plan
+# and billing details») có cả khi chỉ vượt hạn mức theo phút; khuôn chi tiết lấy từ lỗi người dùng
+# dán ở diễn đàn Google AI (quotaId «…PerMinute…»/«…PerDay…», retryDelay «7s»). Buổi thử thật vẫn
+# chép lại khuôn để đối chiếu (T-141 7.4.2).
 # Trạng thái chuỗi cố định của Google khi không có mã số dùng được (mã 500, 503, 504).
 _BUSY_STATUSES = frozenset({"INTERNAL", "UNAVAILABLE", "DEADLINE_EXCEEDED"})
 # Mô hình đời cũ không dùng được tìm web cùng kết quả có khuôn.
@@ -304,13 +304,17 @@ def _frame(text: str) -> str:
 
 
 QUOTA_DAY_MESSAGE = "Tài khoản Gemini đã hết tiền hoặc hết hạn mức (quota) trong ngày."
+# Gọi dày quá trong một phút, hay chưa rõ là hạn mức gì (Chỉ Huy chốt câu 03/12).
+RATE_MESSAGE = "Gemini đang giới hạn số lần gọi, đợi ít giây rồi thử lại."
 
 
 def _api_error(exc: errors.APIError, task: TaskConfig) -> AIError:
     """Đổi lỗi của Gemini sang ``AIError`` tiếng Việt, không chép khóa hay thông điệp thô.
 
-    ``kind`` đặt từ mã số ``exc.code`` và trạng thái chuỗi cố định ``exc.status``; chữ máy chủ chỉ
-    dùng ở các chỗ đã có từ trước (khóa sai trả 400, từ thanh toán khi 429, gợi ý 400 đã biết).
+    ``kind`` đặt từ mã số ``exc.code``, trạng thái chuỗi cố định ``exc.status`` và chi tiết lỗi
+    429 (``quota_details``). Chữ máy chủ chỉ dùng ở các chỗ đã có từ trước: khóa sai trả 400, chữ
+    hết tiền trả trước (``credit``, ``prepayment``) khi 429 không có chi tiết hạn mức, gợi ý 400
+    đã biết.
     """
     code = exc.code
     status = str(exc.status or "").upper()
@@ -328,16 +332,15 @@ def _api_error(exc: errors.APIError, task: TaskConfig) -> AIError:
             kind="model",
         )
     if code == 429 or status == "RESOURCE_EXHAUSTED":
-        if "billing" in lower or "credit" in lower or "prepayment" in lower:
+        # Xét chi tiết trước mọi chữ (SL-T148-5): «PerDay» → hết lượt ngày (lượt chạy dừng cả lô,
+        # báo giờ đặt lại); «PerMinute» hay không rõ ngày → gọi dày, chờ retry_after rồi thử lại.
+        quota = quota_details(exc.details)
+        if quota.per_day:
+            return AIError(QUOTA_DAY_MESSAGE, kind="quota_day", retry_after=quota.retry_after)
+        if not quota.found and ("credit" in lower or "prepayment" in lower):
+            # Không có chi tiết hạn mức mà câu nói hết tiền trả trước (khóa đã bật thanh toán).
             return AIError(QUOTA_DAY_MESSAGE, kind="quota_day")
-        per_day, retry_after = quota_details(exc.details) if READ_QUOTA_DETAILS else (False, None)
-        if per_day:
-            return AIError(QUOTA_DAY_MESSAGE, kind="quota_day", retry_after=retry_after)
-        return AIError(
-            "Gemini đang giới hạn số lần gọi. Đợi một phút rồi thử lại.",
-            kind="rate",
-            retry_after=retry_after,
-        )
+        return AIError(RATE_MESSAGE, kind="rate", retry_after=quota.retry_after)
     if code == 400:
         # Câu cố định kèm trạng thái (INVALID_ARGUMENT…), không chép thông điệp máy chủ (S2).
         # Lỗi đã biết thì kèm gợi ý viết sẵn (chỉ dùng câu máy chủ để nhận ra, không chép lại).
@@ -349,7 +352,7 @@ def _api_error(exc: errors.APIError, task: TaskConfig) -> AIError:
     return AIError(f"Gemini báo lỗi {code}. Thử lại sau ít phút.", kind=kind)
 
 
-# Chi tiết lỗi theo khuôn google.rpc (chỉ đọc khi READ_QUOTA_DETAILS bật).
+# Chi tiết lỗi theo khuôn google.rpc.
 _QUOTA_FAILURE = "type.googleapis.com/google.rpc.QuotaFailure"
 _RETRY_INFO = "type.googleapis.com/google.rpc.RetryInfo"
 # Duration của protobuf ở dạng JSON: số giây, có thể có phần lẻ, đuôi «s» (ví dụ "13s", "1.5s").
@@ -358,30 +361,40 @@ _DURATION = re.compile(r"[0-9]{1,9}(?:\.[0-9]{1,9})?s")
 _MAX_DETAIL_ITEMS = 20
 
 
-def quota_details(details: object) -> tuple[bool, float | None]:
+class QuotaInfo(NamedTuple):
+    """Chi tiết lỗi 429 đã đọc: có QuotaFailure không, có hạn mức theo ngày không, số giây chờ."""
+
+    found: bool
+    per_day: bool
+    retry_after: float | None
+
+
+def quota_details(details: object) -> QuotaInfo:
     """Đọc ``error.details[]`` của lỗi 429 (``exc.details`` là JSON trả lời của máy chủ).
 
-    Trả ``(hết hạn mức theo ngày, số giây chờ)``: hết hạn mức ngày khi có phần tử ``@type``
-    QuotaFailure mà một ``violations[].quotaId`` chứa «PerDay»; số giây chờ lấy từ ``retryDelay``
-    của RetryInfo, chặn trần ``MAX_RETRY_AFTER`` (120). Khuôn lạ hay thiếu: ``(False, None)``.
-    Không bao giờ chép chữ trong chi tiết ra ngoài.
+    - ``found``: có phần tử ``@type`` QuotaFailure với ít nhất một ``violations[]`` dạng dict;
+    - ``per_day``: một ``violations[].quotaId`` hay ``quotaMetric`` chứa «PerDay»;
+    - ``retry_after``: ``retryDelay`` của RetryInfo (số giây), chặn trần ``MAX_RETRY_AFTER`` (120).
+
+    Khuôn lạ hay thiếu: ``(False, False, None)``. Không bao giờ chép chữ trong chi tiết ra ngoài.
     """
-    per_day = False
+    found = per_day = False
     retry_after: float | None = None
     for item in _detail_items(details):
         kind = item.get("@type")
         if kind == _QUOTA_FAILURE:
             violations = item.get("violations")
-            if isinstance(violations, list):
-                per_day = per_day or any(
-                    isinstance(v, dict)
-                    and isinstance(v.get("quotaId"), str)
-                    and "PerDay" in v["quotaId"]
-                    for v in violations[:_MAX_DETAIL_ITEMS]
-                )
+            if not isinstance(violations, list):
+                continue
+            for violation in violations[:_MAX_DETAIL_ITEMS]:
+                if not isinstance(violation, dict):
+                    continue
+                found = True
+                names = (violation.get("quotaId"), violation.get("quotaMetric"))
+                per_day = per_day or any(isinstance(n, str) and "PerDay" in n for n in names)
         elif kind == _RETRY_INFO and retry_after is None:
             retry_after = clamp_retry_after(duration_seconds(item.get("retryDelay")))
-    return per_day, retry_after
+    return QuotaInfo(found, per_day, retry_after)
 
 
 def _detail_items(details: object) -> list[dict[str, Any]]:

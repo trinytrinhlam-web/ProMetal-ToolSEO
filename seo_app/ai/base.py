@@ -32,14 +32,15 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # - tham số "key=" trong địa chỉ (Google hay để khóa ở "…?key=…"): che tới "&", dấu cách
 #   hoặc dấu nháy;
 # - giá trị của trường tên đúng "key" trong JSON/dict ("key": "…", 'key': '…');
-# - token Cloudflare dạng mới (tiền tố "cfut_", LC-T140-2), ở bất kỳ đâu trong câu.
+# - mã Cloudflare dạng mới, ở bất kỳ đâu trong câu (LC-T140-2, SL-T148-2): "cfut_" (token của người
+#   dùng, tạo ở My Profile), "cfat_" (token của tài khoản), "cfk_" (Global API Key).
 _SECRET_NAMES = (
     "x-api-key", "api_key", "api-key", "apikey", "authorization", "password", "passwd",
     "token", "secret", "private_key", "private-key", "privatekey",
 )  # fmt: skip
 _SECRET_LIKE = re.compile(
     r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_\-]{8,}|AIza[0-9A-Za-z_\-]{16,})"
-    r"|cfut_[A-Za-z0-9_\-]{20,}"
+    r"|cf(?:ut|at|k)_[A-Za-z0-9_\-]{20,}"
     r"|(?:(?<=bearer)|(?<=basic))(?:\s*:\s*|\s+)[A-Za-z0-9._~+/=\-]{6,}"
     r"|(?:" + "|".join(f"(?<={re.escape(name)})" for name in _SECRET_NAMES) + r")"
     r"[\"']?[ \t]*[:=][ \t]*[\"']?[^\n\"']{4,}"
@@ -77,12 +78,18 @@ MAX_RETRY_AFTER = 120.0
 
 
 def clamp_retry_after(seconds: object) -> float | None:
-    """Số giây chờ hợp lệ (0 tới ``MAX_RETRY_AFTER``), ``None`` nếu không phải số dùng được."""
+    """Số giây chờ hợp lệ (0 tới ``MAX_RETRY_AFTER``), ``None`` nếu không phải số dùng được.
+
+    So sánh trước khi đổi sang số thực: số nguyên rất lớn (``10**400``) không đổi được sang
+    ``float`` (``OverflowError``, SL-T148-4) nhưng vẫn so được với trần.
+    """
     if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
         return None
-    if not math.isfinite(seconds) or seconds < 0:
+    if isinstance(seconds, float) and not math.isfinite(seconds):
         return None
-    return min(float(seconds), MAX_RETRY_AFTER)
+    if seconds < 0:
+        return None
+    return float(min(seconds, MAX_RETRY_AFTER))
 
 
 class AIError(RuntimeError):
