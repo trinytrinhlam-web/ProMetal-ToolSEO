@@ -4,7 +4,84 @@ Phần mềm chạy ngay trên máy tính (Windows và Mac) để triển khai k
 
 App mở trong trình duyệt tại địa chỉ `http://localhost:8501`. Địa chỉ này chỉ dùng được trên chính máy bạn, người khác không truy cập được.
 
-> **Trạng thái:** đã có đăng nhập, kết nối WordPress (kiểm tra kết nối, xem chuyên mục/thẻ, tạo thử bài nháp chữ), viết bài bằng AI (Claude, ChatGPT, Gemini; có thử mù để chọn mô hình, xem mục 7), chọn ảnh thật từ thư mục cho bài (mục 9), bước SEO: tiêu đề, mô tả cho Google, đường dẫn, liên kết nội bộ, schema hỏi đáp (mục 10) và gửi bài nháp kèm ảnh lên website, có thể ghi luôn tiêu đề, mô tả SEO vào SiteSEO (mục 11; Hẹn giờ, Đăng ngay đã làm nhưng đang tắt, chờ thử thật), theo dõi lượt hiển thị, lượt click, vị trí từng bài trên Google qua Search Console (mục 15; chờ buổi thử với Search Console thật). Các chức năng khác sẽ được thêm dần theo lộ trình trong `CLAUDE.md`.
+> **Trạng thái:** **bản 1.0** (03/12/2026; có gì, giới hạn, việc nên làm trên website: [`docs/BAN-1.0.md`](docs/BAN-1.0.md)). Đã có đăng nhập, kết nối WordPress (kiểm tra kết nối, xem chuyên mục/thẻ, tạo thử bài nháp chữ), viết bài bằng AI (đang dùng Gemini Flash miễn phí; dùng được cả Claude, ChatGPT; có thử mù để chọn mô hình, xem mục 7), chọn ảnh thật từ thư mục cho bài (mục 9), bước SEO: tiêu đề, mô tả cho Google, đường dẫn, liên kết nội bộ, schema hỏi đáp (mục 10), gửi bài lên website dạng Nháp, Hẹn giờ hay Đăng ngay, có thể ghi luôn tiêu đề, mô tả SEO vào SiteSEO (mục 11; Hẹn giờ, Đăng ngay bật tay mỗi lần dùng), kế hoạch trên Google Sheets (mục 14), theo dõi lượt hiển thị, lượt click, vị trí từng bài trên Google qua Search Console (mục 15). Chế độ tự động (AI tự chạy hết các bước, bạn duyệt một lần ở bước cuối) để dành cho bản 1.1.
+
+---
+
+## Cài trên máy mới (bản 1.0)
+
+Làm lần lượt từ bước 1 tới bước 10. Bước nào cũng có phần chi tiết ở mục ghi trong ngoặc.
+
+1. **Cài GitHub Desktop và tải phần mềm** (mục 1). Cài GitHub Desktop, đăng nhập GitHub, chọn **File → Clone repository** → `ProMetal-ToolSEO`. Chọn thư mục lưu **trên ổ máy**: không nằm trong Google Drive, OneDrive hay thư mục ảnh.
+2. **Mở app lần đầu**: bấm đúp `run.bat` (Mac: `run.command`, mục 3).
+   - Máy chưa có `uv` thì cửa sổ đen tự cài `uv`, Python và thư viện: mất vài phút, cần mạng.
+   - Máy đã có `uv` từ trước thì `run.bat` **không** nâng nó. Kiểm `uv --version` phải từ 0.13.4 trở lên (cuối mục 2).
+   - Trình duyệt mở app và báo «Chưa đặt mật khẩu đăng nhập…»: bình thường.
+3. **Đặt mật khẩu**: đóng cửa sổ đen, bấm đúp `set_password.bat`, gõ mật khẩu hai lần (chữ không hiện khi gõ). Lần đầu, việc này tự tạo file `.env` từ file mẫu `.env.example`. Bấm đúp `run.bat` lần nữa và đăng nhập.
+4. **Các dòng trong file `.env`** (mục 5). Mở bằng Notepad; sửa xong thì tắt app (đóng cửa sổ đen) rồi mở lại. Không gửi file này cho ai, không đưa lên GitHub.
+
+   | Dòng | Cần cho | Cách điền |
+   |---|---|---|
+   | `APP_PASSWORD_HASH` | Đăng nhập app (**bắt buộc**) | `set_password.bat` tự ghi; đừng tự gõ |
+   | `APP_TIMEZONE` | Giờ hẹn đăng | Để nguyên `Asia/Ho_Chi_Minh` |
+   | `GEMINI_API_KEY` | Mọi việc AI (**bắt buộc** để viết bài) | Nhập trong app, bước 5 |
+   | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Không cần ở bản 1.0 | Để trống; chỉ cần khi đổi sang Claude, ChatGPT (mục 7.2) |
+   | `WORDPRESS_URL`, `WORDPRESS_USERNAME`, `WORDPRESS_APP_PASSWORD` | Gửi bài, liên kết nội bộ, trang 📈 Theo dõi (**bắt buộc** để gửi bài) | Sửa tay, bước 6 |
+   | `GOOGLE_SERVICE_ACCOUNT_FILE` | Trang Kế hoạch (Google Sheets), trang 📈 Theo dõi (Search Console) | Sửa tay, bước 7 |
+   | `GOOGLE_SHEET_ID` | Trang Kế hoạch | App tự ghi khi bạn dán link Sheet ở Cài đặt (bước 7) |
+   | `GSC_SITE_URL` | Trang 📈 Theo dõi | App tự ghi khi bạn chọn thuộc tính ở Cài đặt (bước 7) |
+   | `IMAGE_FOLDERS` | Chọn ảnh thật cho bài | Sửa tay, bước 8 |
+
+   Muốn biết mục nào đã điền: **Cài đặt → 🔌 Kết nối**. Khóa AI xem ở thẻ từng hãng; các mục khác ở khung «Các kết nối khác», ghi «đã khai báo» hay «chưa khai báo» (không hiện giá trị).
+5. **Khóa AI: Gemini Flash miễn phí** (mục 7, 7.1).
+   - Bản 1.0 dùng mô hình `gemini-3.8-flash` cho mọi việc AI, nên chỉ cần **một khóa Gemini** gói miễn phí, lấy ở https://aistudio.google.com/apikey. Không cần khóa Claude, ChatGPT.
+   - Nhập trong app: **Cài đặt → 🔌 Kết nối** → thẻ Gemini → dán khóa → **Lưu** → **Kiểm tra**.
+   - Gói miễn phí có giới hạn:
+     - AI không tìm Google (không đọc bài đối thủ);
+     - có lúc báo bận (lỗi 503): đợi vài phút rồi bấm lại;
+     - hết hạn mức trong ngày: đợi sang ngày mới.
+   - Google có thể dùng chữ và ảnh gửi lên để cải tiến sản phẩm (chủ dự án đã chấp nhận ngày 18/11/2026). Ảnh có mặt người, số nhà, biển hiệu của khách thì tự gõ alt, đừng bấm **✨ AI viết alt** (mục 7.2).
+6. **Kết nối WordPress** (mục 6). Phần trên website làm một lần; phần `.env` làm ở mỗi máy.
+   - Tạo tài khoản **Biên tập viên** riêng cho app. Đăng nhập bằng chính tài khoản đó, tạo **mật khẩu ứng dụng** (mỗi máy có thể tạo một mật khẩu riêng, đặt tên theo máy).
+   - Điền `WORDPRESS_URL`, `WORDPRESS_USERNAME` (tên đăng nhập của tài khoản Biên tập viên, không phải tên của mật khẩu ứng dụng), `WORDPRESS_APP_PASSWORD`. Tắt, mở lại app.
+   - Bật **AI Abilities** của SiteSEO (từ bản 1.4.0) để app ghi được tiêu đề, mô tả SEO.
+   - Menu **Kết nối WordPress** → **Kiểm tra kết nối**. Phải thấy:
+     - «vai trò: editor»;
+     - «Viết bài: ✅ · Đăng bài: ✅ · Tải ảnh lên: ✅»;
+     - «SiteSEO: ghi được».
+   - **Trước bài hẹn giờ hay đăng ngay đầu tiên** (một lần, trên website): đặt **Biệt danh** và **Tên hiển thị công khai** cho tài khoản Biên tập viên, ví dụ «Pro-Metal», và đặt mật khẩu **đăng nhập** của tài khoản này thật dài, ngẫu nhiên (mục 11, «Trước khi dùng thật»).
+7. **Google: kế hoạch và theo dõi** (mục 14, 15). Không bắt buộc; cần cho trang Kế hoạch và trang 📈 Theo dõi. Làm theo thứ tự:
+   - **Trên Google Cloud (một lần):**
+     - tạo project riêng, bật **Google Sheets API** và **Google Search Console API**;
+     - tạo tài khoản dịch vụ (không cấp vai trò nào), tải file khóa JSON.
+   - **Trên máy này:**
+     - cất file khóa **ngoài** thư mục phần mềm, thư mục ảnh và thư mục đồng bộ lên mây;
+     - điền `GOOGLE_SERVICE_ACCOUNT_FILE`, tắt, mở lại app;
+     - **Cài đặt → 📗 Google** hiện **email của tài khoản dịch vụ**.
+   - **Cấp quyền cho email đó (một lần):**
+     - chia sẻ Sheet kế hoạch cho email đó, quyền **Người chỉnh sửa**;
+     - thêm email đó vào Search Console, quyền **Hạn chế**.
+   - **Trong app:**
+     - **Cài đặt → 📗 Google**: dán link Sheet → **Lưu** → **Kiểm tra kết nối** (Sheet mới thì bấm thêm **Chuẩn bị trang tính**);
+     - khung **📈 Search Console**: **🔎 Tìm thuộc tính** → chọn → **Lưu thuộc tính đã chọn** → **✅ Kiểm tra**.
+   - Đã thử thật ngày 18/11/2026: số trên trang 📈 Theo dõi khớp Search Console từng bài.
+8. **Thư mục ảnh** (mục 8). Không bắt buộc.
+   - Điền `IMAGE_FOLDERS`: thư mục **chứa** các thư mục công trình, ví dụ trên USB hay Google Drive for Desktop.
+   - Tắt, mở lại app. **Cài đặt → 🖼️ Ảnh** phải thấy «✅ tìm thấy».
+   - App tạm chưa nhận ảnh HEIC của iPhone: dùng ảnh JPEG (mục 9).
+9. **Hẹn giờ, Đăng ngay** (mục 11). Mặc định tắt.
+   - Mỗi lần muốn dùng: **Cài đặt → 📅 Hẹn giờ, đăng** → tick «Tôi hiểu: …» → bật **Bật Hẹn giờ và Đăng ngay**.
+   - Công tắc chỉ giữ trong tab đó, trong lần mở app đó.
+   - Làm việc «Trước bài hẹn giờ hay đăng ngay đầu tiên» ở bước 6 trước.
+10. **Thử một bài nháp** (mục 7.4, 11): **Soạn bài** → nhập từ khóa → đi hết 5 bước → hình thức **Nháp** → **📤 Gửi nháp**. Mở bài trong trang quản trị WordPress xem lại; bài thử thì xóa sau.
+
+**Máy thứ hai**
+
+- Làm lại bước 1–5 và bước 8.
+- Bước 6: chỉ điền `.env` (có thể tạo thêm một mật khẩu ứng dụng cho máy này).
+- Bước 7: chỉ làm phần «Trên máy này» (chép file khóa bằng USB, chép xong xóa khỏi USB) và phần «Trong app».
+- Cũng có thể chép cả file `.env` bằng USB, rồi sửa những dòng có đường dẫn riêng của máy (`GOOGLE_SERVICE_ACCOUNT_FILE`, `IMAGE_FOLDERS`).
+- Bài đã gửi, kế hoạch, số liệu Google nằm trên website và Google, nên hai máy thấy như nhau. **Bài đang soạn dở** thì chỉ nằm trên máy đang soạn (thư mục `data`), máy kia không thấy.
 
 ---
 
@@ -63,22 +140,27 @@ Cách khác: trên trang GitHub của dự án, bấm **Code → Download ZIP**,
 - **Đổi mật khẩu hoặc quên mật khẩu:** chạy lại `set_password.bat` / `set_password.command`.
 - Tải lại trang (F5) thì phải đăng nhập lại. Đây là chủ ý để bảo mật. Nút **Đăng xuất** nằm ở trang Cài đặt.
 - **Menu trên cùng**: **Bài viết** (các bài đang viết), **Soạn bài** (viết một bài qua 5 bước), **Kế hoạch** (đưa kế hoạch của bạn vào, mục 14), **Theo dõi** (số liệu Google của từng bài, mục 15), **Cài đặt**, **Kết nối WordPress**.
-- Chỗ nào có nhãn cam **"Bản demo"** là đang dùng dữ liệu mẫu để bạn xem trước: bấm thử thoải mái, không gửi gì đi đâu. Chức năng sẽ chạy thật khi tới giai đoạn tương ứng. Ba bước đầu của **Soạn bài** đã dùng AI thật (xem mục 7); chọn ảnh, bước SEO và gửi bài nháp cũng đã chạy thật (mục 9, 10, 11).
+- Chỗ nào có nhãn cam **«🧪 Bản demo»** là đang dùng dữ liệu mẫu để bạn xem trước: bấm thử thoải mái, không gửi gì đi đâu. Bản 1.0 còn ba chỗ như vậy:
+  - khung «Đang viết» ở trang **Bài viết**;
+  - thẻ **✍️ Văn phong** ở **Cài đặt**: muốn đổi văn phong thật thì sửa `config/content.toml` (mục 7.5);
+  - hai ô **Phong cách chung cho ảnh AI**, **Chất lượng nén WebP** ở thẻ **🖼️ Ảnh** của Cài đặt: sửa không có tác dụng; chất lượng ảnh đổi ở mục `[images]` trong `config/content.toml`.
+
+  Nhãn của trang Cài đặt hiện ở đầu trang. Danh sách thư mục ảnh và các thẻ khác của Cài đặt đã chạy thật. Mọi bước của **Soạn bài**, trang **Kế hoạch**, **📈 Theo dõi** đều chạy thật.
 
 ## 5. File cấu hình `.env`
 
 Khóa API, mật khẩu WordPress, đường dẫn thư mục ảnh… đều nằm trong file **`.env`** ở thư mục dự án. File này được tạo tự động khi bạn đặt mật khẩu, dựa trên file mẫu `.env.example`. Mỗi dòng trong file mẫu đều có chú thích tiếng Việt.
 
 - **Mở file:** dùng Notepad (Windows) hoặc TextEdit (Mac). Trên Mac, file bắt đầu bằng dấu chấm bị ẩn; trong Finder nhấn `Command + Shift + .` để hiện.
-- **Khóa API AI (Claude, ChatGPT, Gemini)** nhập ngay trong app: **Cài đặt → 🔌 Kết nối**, dán khóa, bấm **Lưu** rồi **Kiểm tra**. App ghi vào `.env` và không bao giờ hiện lại khóa (xem mục 7.1).
-- **Chỉ điền mục cần dùng.** Trang chủ của app cho biết mục nào đã khai báo, mục nào chưa (không hiện giá trị).
+- **Khóa API AI (Claude, ChatGPT, Gemini)** nhập ngay trong app: **Cài đặt → 🔌 Kết nối**, dán khóa, bấm **Lưu** rồi **Kiểm tra**. App ghi vào `.env` và không bao giờ hiện lại khóa (xem mục 7.1). Bản 1.0 chỉ cần khóa Gemini (mục 7).
+- **Chỉ điền mục cần dùng** (bảng ở phần «Cài trên máy mới (bản 1.0)», bước 4). **Cài đặt → 🔌 Kết nối**, khung «Các kết nối khác» cho biết mục nào đã khai báo, mục nào chưa (không hiện giá trị).
 - Sửa `.env` xong thì tắt app rồi mở lại.
 - **Bảo mật:**
   - Không gửi `.env` qua email hay chat, không đưa lên GitHub (dự án đã chặn sẵn).
   - File khóa JSON (service account) của Google phải để ngoài thư mục dự án và ngoài thư mục ảnh (mục 14).
 - **Dùng trên hai máy:**
   - Mỗi máy cần một file `.env` riêng. Có thể chép bằng USB.
-  - Bài viết, kế hoạch và thứ hạng nằm trên WordPress / Google, nên hai máy luôn thấy cùng dữ liệu.
+  - Bài đã gửi, kế hoạch và thứ hạng nằm trên WordPress / Google, nên hai máy luôn thấy cùng dữ liệu. Bài đang soạn dở thì chỉ nằm trên máy đang soạn (thư mục `data`).
 
 ## 6. Kết nối WordPress
 
@@ -127,7 +209,7 @@ Phần này cần cho công tắc **Ghi SEO lên website** (mục 10). Không l�
 10. Tắt app rồi mở lại. Vào menu **Kết nối WordPress** và bấm **Kiểm tra kết nối**. Đúng thì thấy:
     - «Kết nối thành công tới …»;
     - «Tài khoản: … — vai trò: editor». `editor` là Biên tập viên. Thấy `administrator` là app đang dùng nhầm tài khoản quản trị: làm lại bước 3–7;
-    - «Viết bài: ✅», «Tải ảnh lên: ✅»;
+    - «Viết bài: ✅», «Đăng bài: ✅» (cần cho Hẹn giờ, Đăng ngay ở mục 11), «Tải ảnh lên: ✅»;
     - «SiteSEO: ghi được». Thấy «SiteSEO: chưa bật (…)» thì làm lại bước 8–9 rồi bấm kiểm tra lần nữa; thấy «SiteSEO: chưa dò được (…)» thì đợi một lúc rồi bấm lại.
 
 Ở trang này bạn còn có thể:
@@ -152,7 +234,7 @@ App **chỉ tạo bài nháp**: khách không thấy bài cho tới khi bạn t�
 
 ## 7. Viết bài bằng AI
 
-Trang **Soạn bài** dùng AI thật cho 3 bước đầu: **Chuẩn bị** (nghiên cứu từ khóa và các bài đứng đầu Google), **Dàn ý**, **Viết & kiểm tra**. Ở bước **Viết & kiểm tra** bạn chọn ảnh cho bài (mục 9); bước **SEO** có AI gợi ý tiêu đề, mô tả cho Google và liên kết nội bộ (mục 10); bước **Xuất bản** gửi được bài nháp kèm ảnh lên website (mục 11). Hai cách **Hẹn giờ**, **Đăng ngay** đã làm nhưng đang tắt, chờ thử thật trên website (mục 11).
+Trang **Soạn bài** dùng AI thật cho 3 bước đầu: **Chuẩn bị** (nghiên cứu từ khóa; đọc các bài đứng đầu Google khi bật tìm Google, bản 1.0 đang tắt, xem khung dưới), **Dàn ý**, **Viết & kiểm tra**. Ở bước **Viết & kiểm tra** bạn chọn ảnh cho bài (mục 9); bước **SEO** có AI gợi ý tiêu đề, mô tả cho Google và liên kết nội bộ (mục 10); bước **Xuất bản** gửi bài kèm ảnh lên website dạng nháp, hẹn giờ hay đăng ngay (mục 11). **Hẹn giờ**, **Đăng ngay** đã thử trên website thật; mỗi lần dùng phải bật công tắc ở Cài đặt (mục 11).
 
 App dùng được 3 hãng AI: **Claude** (Anthropic), **ChatGPT** (OpenAI) và **Gemini** (Google). **Không có hãng mặc định**: bạn có khóa của hãng nào thì dùng hãng đó, và đổi hãng cho từng việc khi cần (xem "Đổi hãng hoặc mô hình" bên dưới). Việc nào trong `config/ai.toml` đang ghi hãng nào thì hãng đó phải có khóa.
 
@@ -228,7 +310,7 @@ Thử mù **không đọc và không ghi** `config/ai.toml` (không có mục `b
 3. Ở bước **Viết & kiểm tra**: viết lại từng phần theo yêu cầu, sửa tay, áp dụng hoặc bỏ qua các gợi ý. Chỗ tô đỏ `[cần bổ sung: ...]` là nơi cần bạn điền số liệu thật.
 4. Cũng ở bước này, mục nào có khung **📷 Chỗ cần ảnh** thì chọn ảnh, viết alt rồi duyệt (mục 9).
 5. Ở bước **SEO**: chọn tiêu đề, mô tả hiện trên Google, đường dẫn của bài, liên kết nội bộ, schema hỏi đáp (mục 10).
-6. Ở bước **Xuất bản**, hình thức **Nháp**, bấm **📤 Gửi nháp** để gửi bài nháp kèm ảnh lên website (mục 11). Hẹn giờ, Đăng ngay hiện đang tắt (mục 11).
+6. Ở bước **Xuất bản**, hình thức **Nháp**, bấm **📤 Gửi nháp** để gửi bài nháp kèm ảnh lên website (mục 11). Hẹn giờ, Đăng ngay thì bật công tắc ở Cài đặt trước (mục 11).
 
 Mỗi bước AI mất khoảng 1–4 phút. Bài đang soạn được **tự lưu** sau mỗi thay đổi (vào `data/drafts.sqlite` trên máy, không lên GitHub). Tải lại trang hay tắt app vẫn không mất bài: vào **Soạn bài**, khung **Bài đang soạn dở** ở bước 1 có nút Mở và Xóa.
 
@@ -460,7 +542,14 @@ Cần kết nối WordPress trước (mục 6). Ở bước **5 · Xuất bản*
 | **Hẹn giờ** | Bài được hẹn giờ: WordPress tự đăng đúng ngày giờ bạn chọn, không cần mở app lúc đó. | **📅 Gửi và hẹn giờ …** |
 | **Đăng ngay** | Bài hiện công khai ngay khi bấm. | **🚀 Gửi và đăng công khai ngay** |
 
-**Hẹn giờ và Đăng ngay hiện đang tắt.** Chọn hai ô này thì chỉ thấy câu giải thích, không có nút gửi: hãy gửi **Nháp**, rồi hẹn giờ hay đăng bài trong trang quản trị WordPress. Hai cách này **chưa thử trên website thật**; Chỉ Huy sẽ thử cùng bạn trước khi dùng. Sau buổi thử đó, muốn bật thì:
+**Hẹn giờ và Đăng ngay mặc định tắt; mỗi lần dùng phải bật.** Khi tắt, chọn hai ô này thì chỉ thấy câu giải thích, không có nút gửi: gửi **Nháp**, rồi hẹn giờ hay đăng bài trong trang quản trị WordPress.
+
+Hai cách này đã thử trên website thật (từ 12/11 tới 20/11/2026):
+- tài khoản Biên tập viên hẹn giờ, đăng được;
+- website tự đăng đúng giờ, không cần ai mở trang;
+- ghi SEO cùng lúc không làm kẹt bước hẹn giờ.
+
+Lá Chắn cho dùng với bài thật từ 03/12/2026, sau khi bạn làm phần «Trước khi dùng thật» ngay dưới đây. Muốn bật thì:
 
 1. Vào **Cài đặt → 📅 Hẹn giờ, đăng**.
 2. Tick **Tôi hiểu: bài sẽ được hẹn giờ/đăng công khai thật trên website**, rồi bật **Bật Hẹn giờ và Đăng ngay**.
@@ -468,6 +557,22 @@ Cần kết nối WordPress trước (mục 6). Ở bước **5 · Xuất bản*
 4. **Mỗi tab trình duyệt có công tắc riêng**: bật ở tab này không bật tab khác (tab mới mở luôn tắt), và tắt ở tab khác **không** tắt tab này. Xong việc thì tắt ở chính tab đã bật, hoặc tải lại trang tab đó.
 
 Công tắc bị tắt (ở Cài đặt của cùng tab, hay tải lại trang) thì bước Xuất bản chỉ còn gửi Nháp; một lần bấm gửi Hẹn giờ / Đăng ngay lỡ lọt sau lúc tắt cũng không gửi gì, app báo «Chưa gửi gì lên website: Hẹn giờ và Đăng ngay đang tắt…».
+
+**Trước khi dùng thật** (làm một lần, trước bài hẹn giờ hay đăng ngay đầu tiên)
+
+- **Đặt tên hiển thị cho tài khoản của app.**
+  - Trang quản trị WordPress → **Người dùng → Tất cả người dùng** (Users → All Users) → tài khoản Biên tập viên của app.
+  - Đặt **Biệt danh** (Nickname) và **Tên hiển thị công khai** (Display name publicly as), ví dụ «Pro-Metal».
+  - Đặt mật khẩu **đăng nhập** của tài khoản này thật dài, ngẫu nhiên. App không dùng mật khẩu này, chỉ dùng mật khẩu ứng dụng.
+
+  Lý do: bài công khai hiện tên tác giả. Chưa đặt tên hiển thị thì đó là tên đăng nhập của tài khoản; người lạ biết tên đăng nhập thì dễ dò mật khẩu hơn.
+- **Đọc kỹ dòng «Hình thức»** ở màn hình xác nhận (hẹn giờ ngày nào, giờ nào) trước khi tick. Mở lại một bài nháp thì:
+  - ô ngày, giờ hẹn quay về mặc định (ngày mai, giờ ở `default_time`, hay ngày giờ của dòng kế hoạch);
+  - công tắc «Ghi SEO lên website» quay về tắt.
+
+  Chỉnh lại nếu cần. Trong buổi thử, một bài suýt được hẹn đăng ngay trong ngày vì lý do này.
+- Công tắc chỉ giữ trong tab đó, trong lần mở app đó (bước 3, 4 ở trên).
+- **Bài thật đầu tiên mở từ dòng kế hoạch:** gửi xong, mở Google Sheet xem dòng đó đã ghi đúng trạng thái («Đã hẹn giờ» hay «Đã đăng») và Mã bài WordPress chưa (mục 14). Phần này chưa thử với Sheet thật. Sai thì báo Chỉ Huy; đừng sửa tay Sheet lúc app đang ghi.
 
 **Gửi dạng Nháp**
 
@@ -534,7 +639,7 @@ App ghi «đang gửi» vào bài nháp trên máy ngay trước khi gửi, và 
 - **Lỡ bấm nút khác, bấm đúp, hay sang trang khác rồi quay lại lúc đang gửi:** app không gửi thêm. Lần gửi chưa xong thì trang hiện ô «⏳ Lần gửi nháp vừa bấm vẫn đang chạy, đợi gửi xong rồi mới hiện kết quả…»; xong thì hiện kết quả (có thể kèm dòng «Lần gửi này bị ngắt giữa chừng…»). Nút gửi vẫn khóa, phải tick xác nhận mới gửi tiếp được. Website chậm quá 60 giây thì app báo «Lần gửi nháp trước vẫn đang chạy (website chậm?)…»: đợi thêm rồi bấm lại hoặc tải lại trang.
 - **Cùng một bài mở ở hai tab (hay hai cửa sổ), bấm 📤 Gửi nháp ở cả hai:** chỉ ra **một** bài nháp. Tab bấm sau không gửi gì, báo «Chưa gửi gì lên website: trạng thái gửi của bài này vừa thay đổi (thường do bài vừa được gửi, hoặc đang gửi, ở một tab khác của app)…», và nút gửi khóa theo lời nhắc phía trên nút.
 - **Đã tick xác nhận rồi gửi, mà lần gửi đó hỏng trước khi tạo được bài** (ví dụ mất mạng lúc tải ảnh): bài giữ nguyên khóa như trước lúc gửi (vẫn «chưa có kết quả», hay vẫn «đã gửi» bài cũ). Muốn gửi tiếp thì kiểm trang quản trị rồi tick lại.
-- **File nháp bị cất sang một bên** (app báo «File nháp cũ bị hỏng nên đã được cất sang một bên…»; file cũ nằm trong thư mục `data`, tên dạng `drafts.hong-…sqlite`): dấu «đã gửi» của các bài gửi trước lúc đó nằm trong file cũ, app không đọc lại được. Chừng nào file đó còn trong thư mục `data`, trang **Bài viết** (cột «Đã gửi WordPress») luôn nhắc điều này, và ở bước **Xuất bản** mọi bài chưa có dấu «đã gửi» phải tick **Tôi đã xem trên WordPress: bài này chưa có trên website** mới gửi được. Trước khi tick, mở trang quản trị WordPress (**Bài viết**) xem bài đã có chưa. Đối chiếu xong mọi bài, muốn tắt lời nhắc thì tự dời file đó ra khỏi thư mục `data` (hay xóa nếu không cần giữ): app không tự xóa.
+- **File nháp bị cất sang một bên** (app báo «File nháp cũ bị hỏng nên đã được cất sang một bên…»; file cũ nằm trong thư mục `data`, tên dạng `drafts.hong-…sqlite`): dấu «đã gửi» của các bài gửi trước lúc đó nằm trong file cũ, app không đọc lại được. Chừng nào file đó còn trong thư mục `data`, trang **Bài viết** (cột «Đã gửi WordPress») luôn nhắc điều này, và ở bước **Xuất bản** mọi bài chưa có dấu «đã gửi» phải tick **Tôi đã xem trên WordPress: bài này chưa có trên website** mới gửi được. Trước khi tick, mở trang quản trị WordPress (**Bài viết**) xem bài đã có chưa. Đối chiếu xong mọi bài, muốn tắt lời nhắc thì tự dời file đó ra khỏi thư mục `data` (có nhiều file như vậy thì dời **cả** các file đó; hay xóa nếu không cần giữ): app không tự xóa.
 
 **Lần gửi thật đầu tiên**
 
@@ -600,7 +705,7 @@ Kế hoạch bài viết (từ khóa, ngày đăng dự kiến, trạng thái t�
 - **Lộ file khóa** (gửi nhầm, mất máy, mất USB): vào Google Cloud → **IAM & Admin → Service Accounts** → tài khoản đó → **Keys**, **xóa khóa** cũ. Tạo khóa mới (bước 4 ở trên), sửa `GOOGLE_SERVICE_ACCOUNT_FILE` trên **cả hai máy**.
 - Thỉnh thoảng mở nút **Chia sẻ** của Sheet xem: chỉ có bạn, người cùng làm và email tài khoản dịch vụ; không có «Bất kỳ ai có đường liên kết».
 - Tải Sheet về máy (CSV, Excel) rồi mở bằng Excel: ô bắt đầu bằng `=`, `+`, `-`, `@` có thể bị Excel hiểu là công thức. Excel hỏi bật nội dung, cập nhật liên kết hay chạy macro thì chọn **không**.
-- Hẹn giờ đăng: WordPress chỉ đăng bài hẹn giờ khi lịch chạy của nó chạy (thường lúc có người vào website), nên có thể trễ vài phút. Đặt múi giờ của WordPress (**Cài đặt → Tổng quan → Múi giờ**) là «Hồ Chí Minh».
+- Hẹn giờ đăng: WordPress chỉ đăng bài hẹn giờ khi lịch chạy của nó chạy (thường lúc có người vào website), nên có thể trễ vài phút. Trong buổi thử 20/11/2026, website tự đăng đúng giờ, không cần ai mở trang. Đặt múi giờ của WordPress (**Cài đặt → Tổng quan → Múi giờ**) là «Hồ Chí Minh».
 
 | App báo | Cách xử lý |
 |---|---|
@@ -616,7 +721,7 @@ Kế hoạch bài viết (từ khóa, ngày đăng dự kiến, trạng thái t�
 
 Trang **📈 Theo dõi** (menu trên cùng, giữa Kế hoạch và Cài đặt) cho xem mỗi bài được Google hiển thị bao nhiêu lần, được bấm bao nhiêu lần, đứng vị trí trung bình nào và khách tìm bằng từ khóa gì. Số liệu lấy từ **Google Search Console**. Phần mềm **chỉ đọc** số liệu, không sửa gì trên Search Console, và dùng lại tài khoản dịch vụ, file khóa ở mục 14 (không cần khóa mới).
 
-> **Chưa thử với Search Console thật.** Trang đã chạy được, nhưng còn một buổi thử cùng Chỉ Huy để so số của phần mềm với Search Console. Lá Chắn xem kết quả buổi thử rồi mới cho dùng số này để quyết định việc gì; trước đó chỉ xem để làm quen.
+> **Đã so với Search Console ngày 18/11/2026: khớp từng bài** (17 bài, trang và 5 từ khóa, không lệch số nào). Lá Chắn cho dùng số trên trang này để quyết định việc.
 
 **Trước khi bắt đầu**
 
@@ -640,7 +745,7 @@ Trong app: **Cài đặt → 📗 Google**, khung **🔑 Tài khoản dịch v�
 1. Ở ô chọn thuộc tính (góc trên bên trái Search Console), chọn thuộc tính của **website chính**. Có nhiều thuộc tính thì xem «Chọn thuộc tính nào» ngay dưới đây. Chỉ thêm email vào đúng thuộc tính của website này, không thêm vào thuộc tính của website khác của bạn: ai có file khóa cũng đọc được số liệu của mọi thuộc tính có email này.
 2. Bấm **Cài đặt** (Settings) → **Người dùng và quyền** (Users and permissions) → **Thêm người dùng** (Add user).
 3. Dán email tài khoản dịch vụ, chọn quyền **Hạn chế** (Restricted), bấm **Thêm** (Add).
-   - **Không** chọn **Toàn quyền** (Full), **không** thêm làm chủ sở hữu (Owner). Phần mềm chỉ đọc danh sách thuộc tính và báo cáo Hiệu suất (lượt hiển thị, lượt bấm, vị trí, từ khóa). Theo trang trợ giúp của Google, quyền «Hạn chế» xem được báo cáo này, còn cài đặt của Search Console thì chỉ xem, không sửa được; buổi thử sẽ xác nhận.
+   - **Không** chọn **Toàn quyền** (Full), **không** thêm làm chủ sở hữu (Owner). Phần mềm chỉ đọc danh sách thuộc tính và báo cáo Hiệu suất (lượt hiển thị, lượt bấm, vị trí, từ khóa). Theo trang trợ giúp của Google, quyền «Hạn chế» xem được báo cáo này, còn cài đặt của Search Console thì chỉ xem, không sửa được. Buổi thử 18/11/2026 xác nhận quyền «Hạn chế» là đủ.
    - Search Console không nhận email này, hoặc báo chỉ thêm được làm chủ sở hữu: dừng lại và báo Chỉ Huy, đừng thử cách khác.
 4. Lỡ chọn quyền cao hơn: bấm biểu tượng trình đơn cạnh email → **Thay đổi quyền** → chọn **Hạn chế**.
 
@@ -669,6 +774,7 @@ Trong app: **Cài đặt → 📗 Google**, khung **🔑 Tài khoản dịch v�
 Bấm **✅ Kiểm tra** (cùng khung). Thấy «Tài khoản dịch vụ thấy thuộc tính này, quyền «Hạn chế».» và «Có số liệu đã chốt tới hết ngày … (ngày theo giờ Google).» là được.
 
 - Thuộc tính tên miền có thêm một câu về phần lượt hiển thị nằm ngoài website (`www.`, staging…). App không tính phần đó.
+  - Số phần trăm trong câu đó đếm 28 ngày tính tới hôm nay theo giờ Google, kể cả những ngày còn số tạm. Bảng Trang của Search Console thì bạn so tới ngày đã chốt, nên tự cộng từ bảng đó sẽ ra số hơi khác. Không phải lỗi: câu này chỉ để báo khi gần hết lượt hiển thị nằm ngoài website.
 - Câu «Gần hết lượt hiển thị nằm ngoài địa chỉ trong WORDPRESS_URL…»: Google đang ghi số liệu cho một địa chỉ khác, thường là khác nhau ở `www.`. Kiểm lại `WORDPRESS_URL` (mục 6).
 
 **Lấy số liệu**
@@ -700,7 +806,7 @@ Bấm **✅ Kiểm tra** (cùng khung). Thấy «Tài khoản dịch vụ thấy
   - **CTR**: click chia cho lượt hiển thị.
   - **Vị trí trung bình**: số nhỏ là đứng cao, vị trí 1–10 là trang đầu.
 
-  Dòng nhỏ xanh, đỏ bên dưới là chênh so với kỳ so sánh. Chênh CTR tính bằng **điểm** phần trăm: 4,0% lên 4,5% là «+0,5 điểm». Thấy «**ít dữ liệu**» nghĩa là một trong hai kỳ dưới 30 lượt hiển thị, nên app chưa so CTR, vị trí.
+  Dòng nhỏ xanh, đỏ bên dưới là chênh so với kỳ so sánh. Chênh CTR tính bằng **điểm** phần trăm: 4,0% lên 4,5% là «+0,5 điểm». Chênh CTR, vị trí là hiệu của hai số **đã làm tròn như trên màn hình**, để bạn tự trừ cũng ra đúng số đó: kỳ trước 4,8%, kỳ này 4,2% thì ghi «-0,6 điểm». Thấy «**ít dữ liệu**» nghĩa là một trong hai kỳ dưới 30 lượt hiển thị, nên app chưa so CTR, vị trí.
 - **Tổng của app có thể cao hơn biểu đồ Search Console.**
   - App cộng theo từng trang, còn biểu đồ Search Console tính theo cả website. Ví dụ một lần tìm mà hai bài của bạn cùng hiện thì Search Console tính 1 lượt hiển thị, app tính 2.
   - Muốn so với Search Console thì so **từng bài** ở thẻ **Trang** của báo cáo Hiệu suất. Đặt khoảng ngày tùy chỉnh trùng khoảng của app; đừng dùng «28 ngày qua», vì ngày mới nhất của Search Console có thể là số sơ bộ.
@@ -742,6 +848,8 @@ Bấm **✅ Kiểm tra** (cùng khung). Thấy «Tài khoản dịch vụ thấy
   2. Bấm **➕ Đưa vào kế hoạch**. App mở trang **Kế hoạch**: mỗi từ khóa thành một đề xuất «Thêm» trong khung **Đề xuất thay đổi** (Mã bài mới, nguồn «Search Console», trạng thái «Chưa viết»).
      - App lọc lại lần nữa; từ khóa trùng nhau trong một lần đưa chỉ lấy một.
      - Dòng trùng kế hoạch hay trùng bài đã đăng có cảnh báo ⚠️ và không tick sẵn.
+     - Cảnh báo trùng bài đã đăng chỉ so từ khóa với **đường dẫn, tiêu đề** bài, không so chủ đề. Từ khóa gần cùng ý với một bài cũ (chỉ chung vài từ) vẫn không có ⚠️, nên tự xem bài cũ cùng chủ đề trước khi viết bài mới.
+     - Cột «Nguồn» là cột cuối của bảng đề xuất, thường nằm ngoài khung: cuộn ngang nếu không thấy.
      - Đề xuất đang chờ (từ file, chữ dán, AI) mà chưa áp dụng sẽ được thay bằng bộ đề xuất mới này.
   3. Tick dòng muốn giữ, bấm **✅ Áp dụng thay đổi (…)**: lúc này app mới ghi dòng mới lên Google Sheet. Bấm **Hủy** thì không ghi gì.
 
