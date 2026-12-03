@@ -475,6 +475,7 @@ def pick_images(
         folders = scan.folders([facets[index] for index in open_slots])
         candidates = scan.candidates(folders)
 
+    # Ảnh bạn đã chọn tay (và bản sao của nó) coi như đã dùng trong bài ngay từ đầu.
     chosen_refs = {_ref_key(slot.chosen) for slot in slots if slot.chosen is not None}
     taken = {item.fingerprint for item in candidates if _ref_key(item.entry.ref) in chosen_refs}
     used_set = frozenset(used)
@@ -492,7 +493,7 @@ def pick_images(
             continue
         best: tuple[tuple, Candidate, Match] | None = None
         for item in candidates:
-            if item.fingerprint in taken or _ref_key(item.entry.ref) in chosen_refs:
+            if item.fingerprint in taken:
                 continue
             match = score(wanted, item.facets, item.tags)
             if not match.qualifies:

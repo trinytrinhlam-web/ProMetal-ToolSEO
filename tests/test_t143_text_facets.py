@@ -97,6 +97,8 @@ NOT_TAGS = {
     "tu-khoa": "Từ khóa chính của bài",
     "khung-gio": "Khung giờ buổi sáng",
     "phia-sau": "Nhìn từ phía sau và mặt trước",  # «sau», «trước» một mình không là giai đoạn
+    "chi-phia-sau": "Lối đi phía sau nhà",  # chỉ một chữ: không được ra giai đoạn «sau»
+    "chi-mat-truoc": "Mặt trước nhà phố",
     "xe-may": "Chỗ để xe máy rộng",  # «xe» không dấu không là «xệ»
     "ket": "Két tiền đặt ở góc",  # «két» ≠ «kẹt»
     "gi": "Gì cũng được",  # «gì» ≠ «gỉ»
