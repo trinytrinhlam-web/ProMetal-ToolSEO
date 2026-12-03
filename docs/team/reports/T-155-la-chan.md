@@ -49,3 +49,17 @@
 - [x] Trọng tâm của Chỉ Huy: không bí mật (mục 1); hướng dẫn bảo mật đúng: file khóa ngoài thư mục, `.env` không gửi đi, mật khẩu ứng dụng, Biên tập viên, Gemini miễn phí và sổ rủi ro 18/11, tên hiển thị và mật khẩu dài trước bài hẹn giờ đầu (T-154), chặn liệt kê người dùng, chép `.env` sang máy thứ hai (mục 1, 2); giới hạn đúng (mục 1).
 - [x] Chỉ đọc; test chỉ chạy trong `wt-T-155`; không gọi website thật; `detect-secrets` sạch.
 - [x] Kết luận ĐẠT; hai góp ý Thấp (mục 3).
+
+## Lượt 2 (đọc lại phần sửa README, 2026-12-03)
+
+| Mục | Nội dung |
+|---|---|
+| Model | Claude Fable 5.1 (kiểm dòng «You are powered by» trước khi viết) |
+| Đọc | `git diff 89e528c 621bca3 -- README.md` (9 dòng thêm, 4 dòng sửa; Chỉ Huy B sửa theo Soi Lỗi R-1 → R-4 và hai góp ý Thấp ở mục 3); biên bản Soi Lỗi `T-155-soi-loi.md` mục 3. Chỉ đọc, không chạy test (Chỉ Huy chạy 6 file test đọc README) |
+| Kết luận | **ĐẠT.** Ba chỗ đụng hướng dẫn bảo mật đều đúng với mã và với câu chữ app đang dùng; một gợi ý chữ (Thấp, không chặn) ở dưới |
+
+1. **Khóa AI trong biến môi trường của máy** (bước 5, dòng mới ở mục 13): đúng. App đọc `os.environ` trước `.env` (`config.py:114-124`, T-105, LC-T120-23); câu báo trích đúng chuỗi `settings.py:95`; cách gỡ («Edit environment variables for your account» → chọn dòng → Delete → OK, đóng cửa sổ đen rồi mở lại) khớp hướng dẫn sẵn có của `set_password` (`hash_password.py:91-92`) và đúng phạm vi biến của tài khoản (không đụng biến hệ thống). Không có giá trị khóa nào trong README.
+   - Gợi ý chữ (Thấp): thay «Đúng là khóa đang dùng thì để nguyên» bằng lời khuyên nên **gỡ biến rồi nhập khóa trong app**, để mọi khóa nằm một chỗ là `.env`: biến môi trường của tài khoản Windows được mọi chương trình chạy dưới tài khoản đó đọc (kể cả bản thử của app, như Soi Lỗi G-1 gặp), và lần đổi khóa sau (như sự cố 04/11) dễ quên biến này nên app vẫn dùng khóa cũ. Giữ câu hiện tại cũng không sai.
+2. **Chép `.env` bằng USB rồi xóa khỏi USB** («Máy thứ hai» và mục 5): đúng góp ý 1 của mục 3; lý do ghi đúng (mật khẩu ứng dụng WordPress, khóa AI).
+3. **Bộ cài `uv` tải từ astral.sh, làm ở mạng nhà hoặc công ty**: đúng góp ý 2 của mục 3; `run.bat` chạy `irm https://astral.sh/uv/install.ps1 | iex` khi máy chưa có `uv`.
+4. R-2 (mật khẩu ít nhất 8 ký tự, nhấn phím bất kỳ), R-3 (cảnh báo hardlink của `uv` khi thư mục khác ổ C:), R-4 (ba bài mẫu «🧪 Bản demo»): không đụng bảo mật, chữ khớp hành vi.
