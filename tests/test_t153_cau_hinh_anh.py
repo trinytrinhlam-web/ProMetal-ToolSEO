@@ -119,6 +119,33 @@ def test_rule_limits_are_under_the_code_caps():
         assert limit < cap, (field, limit, cap)
 
 
+_POSITION = r"(?:Foreground|Midground|Background) (?:left|center|right): ([^.]+)\."
+
+
+def _rule_limit(rule: str) -> int | None:
+    found = re.search(r"dưới (\d+) ký tự", rule)
+    return int(found.group(1)) if found else None
+
+
+def test_examples_follow_the_rule_limits():
+    """Lượt 2 (SL-T153-1): AI học theo ví dụ, nên mọi ví dụ trong luật («…») và trong ví dụ tốt
+    (chi tiết phụ, màu chủ đạo) phải ngắn hơn đúng mức «dưới N ký tự» của luật đó."""
+    rules = _image_prompt()["rules"]
+    too_long = []
+    for rule in rules:
+        limit = _rule_limit(rule)
+        if limit is not None:
+            too_long += [q for q in re.findall(r"«([^»]+)»", rule) if len(q) >= limit]
+    detail_limit = _rule_limit(next(r for r in rules if r.startswith("Chi tiết phụ")))
+    color_limit = _rule_limit(next(r for r in rules if r.startswith("Màu chủ đạo")))
+    for example in _examples():
+        details = re.findall(_POSITION, example["tot"])
+        too_long += [detail for detail in details if len(detail) >= detail_limit]
+        colors = re.search(r"Colors: (.+)\.$", example["tot"]).group(1)
+        too_long += [colors] if len(colors) >= color_limit else []
+    assert too_long == []
+
+
 def test_rules_and_examples_have_no_real_contact():
     text = "\n".join([*_image_prompt()["rules"], *(v for e in _examples() for v in e.values())])
     squeezed = re.sub(r"[\s.\-()]", "", text)
@@ -182,15 +209,17 @@ def test_image_block_is_cloudflare_and_still_off():
 
 
 def test_enabled_cloudflare_block_loads_once_the_provider_exists(tmp_path):
-    """Bỏ dấu # theo chú thích: khi lớp AI đã có hãng «cloudflare» (T-142) thì đọc được đúng khối;
-    trước đó báo câu tiếng Việt, không sập."""
+    """Bỏ dấu # theo chú thích: khi lớp AI đã nhận «cloudflare» cho việc ảnh (T-142 thêm vào
+    ``IMAGE_PROVIDERS`` và ``IMAGE_ONLY_PROVIDERS``, không vào ``PROVIDERS``) thì đọc được đúng
+    khối; trước đó báo câu tiếng Việt, không sập (lượt 2: rẽ nhánh theo ``IMAGE_PROVIDERS``,
+    SL-T153-2)."""
     rows = _ai_text().split("\n")
     start = _image_start(rows)
     for i in range(start, start + len(IMAGE_LINES)):
         rows[i] = rows[i].lstrip("# ")
     path = tmp_path / "ai.toml"
     path.write_text("\n".join(rows), encoding="utf-8")
-    if "cloudflare" in ai_registry.PROVIDERS:
+    if "cloudflare" in ai_registry.IMAGE_PROVIDERS:
         image = ai_registry.load_ai_config(path)["image"]
         assert image.provider == "cloudflare"
         assert image.model == "@cf/black-forest-labs/flux-1-schnell"

@@ -96,11 +96,6 @@ def test_viec_image_prompt_khong_bat_nhap_khoa_khi_viet_bai_bang_hang_khac(tmp_p
 
 
 # ====================================================================== lỗi mới
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T153-1: luật «Màu chủ đạo… dưới 25 ký tự» kèm ví dụ 27 ký tự; màu của cả 3 ví dụ "
-    "tốt 25–27 ký tự; chi tiết phụ của ví dụ 1 đúng 35 ký tự (luật «dưới 35»)",
-)
 def test_sl_t153_1_vi_du_theo_dung_muc_cua_luat():
     """Luật xin mỗi trường ngắn hơn trần mã (AI đếm ký tự không chính xác). Ví dụ trong chính luật
     và ví dụ tốt phải theo đúng mức «dưới N ký tự» đó, không thì AI học theo ví dụ vượt mức."""
@@ -136,11 +131,6 @@ def _t142_style_loader(real_loader, folder):
     return load
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="SL-T153-2: test_enabled_cloudflare_block_loads_once_the_provider_exists rẽ nhánh theo "
-    "PROVIDERS; T-142 thêm «cloudflare» vào IMAGE_ONLY_PROVIDERS nên gộp hai nhánh thì ca này hỏng",
-)
 def test_sl_t153_2_ca_bat_khoi_cloudflare_van_qua_khi_da_co_t142(tmp_path, monkeypatch):
     """Gộp thử thật ``team/T-153`` + ``team/T-142``: ca này hỏng «DID NOT RAISE AIError». Ở đây
     dựng lại đúng hợp đồng của T-142 (hãng chỉ tạo ảnh) rồi chạy ca của Ngòi Bút."""
