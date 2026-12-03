@@ -6,7 +6,7 @@
 | Phiếu | [T-148](../tickets/T-148-loai-loi-ai-mot-lop-thu-lai.md) · thiết kế T-141 (2.4, 6.3, 6.5, 7.2 dòng G) · biên bản Lá Chắn T-141 (`03568dc`) |
 | Nhánh | `team/T-148`, từ `main` `ddcd23c`; mã và test `1926247`; báo cáo ở commit ngay sau |
 | Ngày nộp | 2026-11-20 (giờ máy, +07); mã và test xong 19/11, các lượt test chạy lại 20/11 vì máy khởi động lại |
-| Kết quả | Hoàn thành yêu cầu 1–8. Thêm phần nối `AIRouter(..., single_attempt=True)` trong `registry.py` theo lời giao của Chỉ Huy B ngày 19/11 (phiếu ghi để T-149 làm) |
+| Kết quả | Hoàn thành yêu cầu 1–8. Thêm phần nối `AIRouter(..., single_attempt=True)` trong `registry.py` theo lời giao của Chỉ Huy B ngày 19/11 (phiếu ghi để T-149 làm). Lượt 2 (03/12): SL-T148-1 → -5 đã sửa theo quyết định của Chỉ Huy B (mục «Lượt 2» cuối báo cáo) |
 
 ## Tóm tắt (cho chủ dự án)
 
@@ -227,3 +227,113 @@ uv run pytest -q -p no:randomly -rfEsxX <111 file: 102 file trên (lấy lại t
 ## Câu hỏi cho chủ dự án
 
 Không có.
+
+## Lượt 2 · SL-T148-1 → -5 (Soi Lỗi `56344fd`; Chỉ Huy B chốt 03/12)
+
+| Mục | Nội dung |
+|---|---|
+| Lỗi | [Biên bản Soi Lỗi](T-148-soi-loi.md): 1 Trung bình (SL-T148-5), 4 Thấp (SL-T148-1 → -4) |
+| Quyết định của Chỉ Huy B | <ul><li>(1) 429 của Gemini xếp theo **chi tiết lỗi**: «PerDay» → hết lượt ngày; «PerMinute» hay không rõ ngày → gọi dày, chờ `retry_after` có trần. Không coi mọi lỗi có chữ «billing» là hết lượt ngày. Sửa câu báo gọi dày; giữ câu «hết tiền hoặc hết hạn mức trong ngày» cho ca ngày.</li><li>(2) `[auto]` sai giá trị theo **LC-T144-4**: dùng mặc định và cảnh báo, không dừng app.</li><li>Sửa luôn SL-T148-1, -2, -4.</li></ul> |
+| Commit | `0f9733f` (mã, test); báo cáo lượt 2 ở commit ngay sau |
+| Kết quả | Đã sửa cả 5 lỗi; gỡ 16 ca xfail strict của Soi Lỗi |
+
+### Tóm tắt (cho chủ dự án)
+
+- **Gemini miễn phí báo «gọi dày quá»** (vượt số lần trong một phút): phần mềm nay hiểu đúng là chỉ cần đợi vài giây.
+  - Câu báo đổi thành «Gemini đang giới hạn số lần gọi, đợi ít giây rồi thử lại.»
+  - Trước đây, lỗi này của Google luôn có chữ «billing» (thanh toán), nên phần mềm tưởng là hết lượt cả ngày và báo «hết tiền hoặc hết hạn mức trong ngày». Lượt chạy tự động sau này sẽ dừng cả lô dù chỉ cần đợi.
+  - Câu «hết hạn mức trong ngày» nay chỉ hiện khi Google ghi rõ đó là hạn mức theo ngày.
+- **Ghi sai mục `[auto]`** trong `config/ai.toml` (chữ thay số, số âm, số quá lớn, file hỏng) không còn làm lỗi: phần mềm dùng mặc định (6 giây, không giới hạn số lần) kèm một câu nhắc sửa.
+- **Claude báo «quá tải»** giữa lúc đang trả lời nay được hiểu là máy chủ bận (chờ rồi thử lại).
+- Câu báo lỗi **che thêm 2 dạng mã Cloudflare**: mã của tài khoản, Global API Key.
+
+### Đã thay đổi
+
+| File | Thay đổi |
+|---|---|
+| `seo_app/ai/gemini_provider.py` | SL-T148-5. Lỗi 429 đọc chi tiết **trước mọi chữ**:<ul><li>`quota_details` trả `QuotaInfo(found, per_day, retry_after)`; «PerDay» xét ở cả `quotaId` lẫn `quotaMetric`.</li><li>Theo ngày → `quota_day`, câu cũ «Tài khoản Gemini đã hết tiền hoặc hết hạn mức (quota) trong ngày.».</li><li>Không có chi tiết hạn mức mà câu có `credit`, `prepayment` (hết tiền trả trước, chữ có từ trước) → `quota_day`.</li><li>Còn lại → `rate`, câu mới `RATE_MESSAGE` «Gemini đang giới hạn số lần gọi, đợi ít giây rồi thử lại.», `retry_after` từ RetryInfo (trần 120).</li><li>Bỏ hằng `READ_QUOTA_DETAILS`.</li></ul> |
+| `seo_app/ai/anthropic_provider.py` | SL-T148-1: `APIStatusError` mang mã 200 (lỗi giữa luồng SSE) đọc loại cố định `error.type`: `overloaded_error`, `api_error` → `busy`; `rate_limit_error` → `rate`. Câu giữ như cũ |
+| `seo_app/ai/base.py` | <ul><li>SL-T148-2: mẫu che `cf(?:ut\|at\|k)_…` (token người dùng, token tài khoản, Global API Key).</li><li>SL-T148-4: `clamp_retry_after` so trần trước khi đổi sang số thực: `10**400` → 120, không `OverflowError`.</li></ul> |
+| `seo_app/ai/limits.py` | SL-T148-3, -4 theo LC-T144-4: `load_auto_limits` **không bao giờ ném lỗi**.<ul><li>Khóa nào sai thì dùng mặc định của khóa đó (6 giây; 0 lần/ngày), thêm câu cảnh báo cố định vào `AutoLimits.warnings` (trường không tính khi so hai giới hạn).</li><li>File thiếu, sai cú pháp, không UTF-8, lồng quá sâu → mặc định và câu cố định `FILE_WARNING`, không kèm lời của `tomllib`.</li><li>`[auto]` không phải mục → `SECTION_WARNING`.</li><li>Khoảng giây 0–600 (LC-T144-4).</li><li>Số nguyên rất dài so khoảng trước, ra mặc định.</li></ul> |
+| `tests/test_soi_loi_t148.py` | Gỡ 6 dấu `xfail(strict=True)` (16 ca: SL-T148-1 ×3, -2 ×2, -3 ×8, -4 ×2, -5 ×1); thân test không đổi |
+| `tests/test_t148_loai_loi.py`, `tests/test_t148_gioi_han.py`, `tests/test_ai_openai_gemini.py` | Đổi kỳ vọng theo R5 (bảng dưới). Thêm ca:<ul><li>hai dạng thân lỗi 429 thật của Google, có và không có chi tiết (6 ca);</li><li>chi tiết thắng chữ hết tiền;</li><li>«PerDay» ở `quotaMetric`;</li><li>hai khóa `[auto]` cùng sai;</li><li>khoảng 0, 600, 121;</li><li>số rất dài;</li><li>file lồng quá sâu, khóa lặp.</li></ul> |
+
+### Chỗ để ngỏ, tôi đã chọn
+
+1. **Chữ hết tiền trả trước vẫn là `quota_day` khi không có chi tiết hạn mức.** Quyết định của Chỉ Huy nói «không rõ ngày → gọi dày». Tôi áp cho mọi ca, trừ câu có `credit`, `prepayment` mà không kèm QuotaFailure: đó là khóa đã bật thanh toán và hết tiền trả trước, thử lại không ích gì.
+   - Chi tiết hạn mức có mặt thì luôn thắng (ca `test_gemini_429_details_decide_before_money_words`).
+   - Hôm nay khóa Gemini chưa bật thanh toán nên chưa gặp ca này.
+   - Nếu Chỉ Huy muốn mọi ca không rõ ngày là `rate`: xóa 3 dòng trong `_api_error` và đổi 2 tham số của `test_gemini_429_without_quota_details_by_words`.
+2. **Mặc định theo từng khóa:** `[auto]` có một khóa sai thì khóa kia vẫn dùng giá trị trong file. LC-T144-4 «dùng 6 và 0» áp cho khóa sai.
+3. **Lỗi đọc file** (thiếu file, sai cú pháp, không UTF-8, lồng quá sâu) cũng ra mặc định và câu cố định, để «app không sập». Lời của `tomllib` không được kèm vì có thể chép tên khóa hay ký tự trong file.
+4. **Câu cảnh báo** để ở `AutoLimits.warnings` (bộ, có thể rỗng). Lượt chạy (T-149) và trang Cài đặt (T-146) hiện ra; trường này không tính khi so hai giới hạn.
+5. **Câu «Đợi một phút» ở nút «Kiểm tra khóa» của Cài đặt** (`seo_app/env_file.py`, Gemini 429) ngoài phạm vi phiếu (không thuộc trang Soạn bài), chưa đổi. Muốn thống nhất thì phiếu sau sửa một dòng.
+
+### Đổi kỳ vọng ca test cũ (R5)
+
+| Ca | Cũ | Mới |
+|---|---|---|
+| `test_soi_loi_t148.py`: 16 ca của 6 dấu xfail (SL-T148-1 → -5) | `xfail(strict=True)` | Bỏ dấu (đã XPASS); thân không đổi |
+| `test_ai_openai_gemini.py::test_gemini_errors_become_vietnamese` (429 «…plan and billing details.», không chi tiết; T-018) | «hết tiền» | «giới hạn số lần gọi»: không có chi tiết theo ngày → `rate` (quyết định 03/12) |
+| `test_t148_loai_loi.py`: hằng `GEMINI_RATE` (ca 429 của bảng mã Gemini) | «Gemini đang giới hạn số lần gọi. Đợi một phút rồi thử lại.» | «Gemini đang giới hạn số lần gọi, đợi ít giây rồi thử lại.» |
+| `test_t148_loai_loi.py::test_gemini_429_with_billing_words_is_quota_day` (3) | `billing`, `credit`, `prepayment` → `quota_day` | Đổi tên `test_gemini_429_without_quota_details_by_words`: `billing` → `rate`; `credit`, `prepayment` → `quota_day` |
+| `test_t148_loai_loi.py::test_reading_429_details_is_off_until_the_real_shape_is_seen` | Ghim hằng tắt; 429 có «PerDay» → `rate` | Bỏ (hằng đã bỏ); thay bằng `test_gemini_429_real_shapes_go_by_quota_details` (6 ca) |
+| `test_t148_loai_loi.py::test_when_turned_on_429_details_set_kind_and_retry_after` (4) | Bật hằng bằng monkeypatch | Gộp vào ca trên, không cần bật |
+| `test_t148_loai_loi.py::test_quota_details_ignores_unknown_shapes` (9), `…_reads_wrapped_and_unwrapped_error` | `(per_day, retry_after)` | `(found, per_day, retry_after)`. Ca «`quotaId` là số» có violations dạng dict nên `found=True`: chuyển sang ca đọc; thay bằng ca «violations không phải dict» |
+| `test_t148_gioi_han.py::test_bad_seconds_give_clear_error` (10) | `AIError`, khoảng 1–120 | Đổi tên `…_use_default_and_warn`: mặc định của khóa đó và `SECONDS_WARNING`. Khoảng 0–600: 0, 0.5, 121 nay hợp lệ; thêm 601, -0.5, số rất dài |
+| `test_t148_gioi_han.py::test_bad_requests_per_day_give_clear_error` (7) | `AIError` | `…_use_default_and_warn` (8 ca, thêm số rất dài) |
+| `test_t148_gioi_han.py::test_auto_that_is_not_a_section_gives_clear_error` (3) | `AIError` | `…_uses_defaults` và `SECTION_WARNING` |
+| `test_t148_gioi_han.py::test_file_problems_name_only_config_ai_toml` | `AIError` (thiếu file; sai cú pháp kèm lời `tomllib`; không UTF-8) | `test_file_problems_use_defaults_without_copying_file_text` (5 ca): mặc định và `FILE_WARNING` |
+| `test_t148_gioi_han.py::test_valid_values_are_read` | Khoảng 1–120 | Khoảng 0–600 (thêm 0, 600, 121); kiểm `warnings` rỗng |
+
+### Điều kiện Lá Chắn (lượt 2)
+
+| Điều kiện | Đáp ứng |
+|---|---|
+| **LC-T144-4** (Lá Chắn T-144: `[auto]` chịu lỗi, dùng 6 và 0, câu báo cố định không chép chữ file, app không sập, không đọc khóa khác) | Như mục «Đã thay đổi», `limits.py`. Khoảng 0–600 giây, 0–100.000 lần. Chỉ đọc 2 khóa. Không ném lỗi ở mọi ca thử (giá trị sai, file hỏng, lồng sâu, số rất dài) |
+| **LC-T141-13** (đổi theo quyết định của Chỉ Huy 03/12) | `quota_day` từ cấu trúc QuotaFailure «PerDay»: bật ngay, theo khuôn người dùng dán ở diễn đàn Google AI (biên bản Soi Lỗi, mục SL-T148-5). Lượt 1 tắt chờ buổi thử. Buổi thử (T-141 7.4.2) vẫn nên chép lại khuôn để đối chiếu. Câu báo vẫn là câu cố định, không chép chữ máy chủ |
+| **LC-T140-2** (`redact_secrets`) | Thêm `cfat_`, `cfk_` cạnh `cfut_` (SL-T148-2; Lá Chắn xác nhận cập nhật điều kiện) |
+| **S2** | Câu báo, câu cảnh báo đều cố định: không chép chữ máy chủ, chữ file, đường dẫn |
+
+### Bằng chứng
+
+```text
+# Windows 11, Python 3.12.15, ruff 0.16.10. Không gọi AI, Cloudflare, Google, WordPress thật.
+uv run pytest -q -p no:randomly <3 file T-148, test_soi_loi_t148, test_ai_openai_gemini>
+  491 passed, 2 skipped   # 2 ca Soi Lỗi chỉ chạy khi đã gộp T-142
+
+# Đột biến lượt 2 (script ở thư mục nháp; trả file đúng byte, SHA-256): 15/15 bị bắt
+#   N1 chữ billing lại thành hết lượt ngày · N2 bỏ qua chi tiết theo ngày · N3 không xét quotaMetric
+#   N4 bỏ chữ hết tiền trả trước · N5 chữ hết tiền thắng chi tiết · N6 câu gọi dày như cũ
+#   N7 bỏ retry_after của gọi dày · N8 Anthropic bỏ loại lỗi giữa luồng · N9 chỉ che cfut_
+#   N10 clamp đổi float trước khi so · N11 [auto] sai thì ném lỗi · N12 khoảng giây lại 1–120
+#   N13 một khóa sai thì bỏ cả hai · N14 file hỏng thì ném lỗi · N15 không cảnh báo khi dùng mặc định
+
+# Mọi nơi gọi lớp AI trên đúng commit 0f9733f (103 file: 102 file lượt 1 và test_soi_loi_t148),
+#   chạy 4 phần:
+  phần 1 (26 file): 1666 passed in 707.46s (0:11:47)
+  phần 2 (26 file): 3529 passed, 7 skipped, 7 xfailed, 1 warning in 893.64s (0:14:53)
+  phần 3 (26 file): 2485 passed, 2 skipped in 1362.98s (0:22:42)
+  phần 4 (25 file): 2721 passed, 1 skipped in 968.54s (0:16:08)
+  cộng: 10401 passed, 10 skipped, 7 xfailed, 0 failed
+#   10 skipped: 8 ca symlink, quyền POSIX, os.environb (Windows); 2 ca Soi Lỗi chỉ chạy khi đã gộp
+#   T-142. 7 xfailed: R4-3, SL-T026-3, SL-T028-1, SL-T036-10 (ghi từ trước). 1 warning: Pydantic ở
+#   ca T-028 cố ý đưa luồng hỏng. data/site_index.sqlite của worktree vẫn giờ sửa 19/11 13:45.
+
+# Cây gộp thử (worktree tạm tách ở 0f9733f; gộp origin/main 46f6050 (đã có T-137, T-138), rồi
+#   team/T-144 4b8fe56 (mục [auto] thật, LC-T144-4), rồi team/T-142 a9ee007 --no-commit; gỡ
+#   registry.py bằng cùng script, ra đúng file gỡ sẵn ở thư mục ghi chú). ruff sạch. 29 file:
+#   T-148, T-142, T-144 (cả Soi Lỗi), test lõi lớp AI, test_app_pages, test_t138_gemini_flash…
+  phần 1 (15 file): 1438 passed, 4 xfailed, 1 warning in 231.79s (0:03:51)
+  phần 2 (14 file): 954 passed in 178.25s (0:02:58)
+  cộng: 2392 passed, 4 xfailed, 0 failed, 0 skipped
+#   4 xfailed: SL-T026-3, SL-T028-1 (ghi từ trước). 2 ca Soi Lỗi T-148 chờ T-142 nay chạy và qua.
+#   [auto] thật của T-144 đọc ra (6, 0), không cảnh báo. Cây gộp không tạo thư mục data/.
+
+uv run ruff check .                     → All checks passed!
+# Quét bí mật: 8 file đổi lấy từ 0f9733f, có khóa giả đối chứng (bắt được). Các chỗ báo đều có từ
+#   trước: chú thích base.py:31, hai khóa giả ở test_ai_openai_gemini.py:31-32 (703a21b, 14/10).
+# Ký tự ẩn, CR, NFC: 0.
+# Gộp thử (git merge-tree): origin/main 46f6050 → không xung đột; team/T-142 vẫn 1 chỗ
+#   registry.py như lượt 1 (T-142 không đổi registry.py từ 035c598).
+```
