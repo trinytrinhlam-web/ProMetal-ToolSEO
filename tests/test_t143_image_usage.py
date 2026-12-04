@@ -348,13 +348,49 @@ def test_data_la_lien_ket_thi_khong_ghi_gi(project, tmp_path):
 
 
 def test_chinh_file_la_hard_link_thi_chi_go_lien_ket(store, tmp_path):
-    outside = tmp_path / "file-ngoai.sqlite"
-    outside.write_bytes(b"du lieu khac")
+    # File ngoài là kho đếm đúng cấu trúc: không gỡ liên kết thì app ghi thẳng vào file ngoài
+    # (file rác thì bước kiểm sức khỏe cũng bỏ, test không phân biệt được).
+    outside_store = ImageUsageStore(
+        path=tmp_path / "ngoai" / "image_usage.sqlite", clock=lambda: NOW
+    )
+    outside_store.cloudflare_today()
+    before = outside_store.path.read_bytes()
     store.path.parent.mkdir(parents=True)
-    os.link(outside, store.path)
+    os.link(outside_store.path, store.path)
     store.reserve_cloudflare_image(4)
-    assert outside.read_bytes() == b"du lieu khac"
+    assert outside_store.path.read_bytes() == before
+    assert outside_store.cloudflare_today().images == 0
     assert store.cloudflare_today().images == 1
+
+
+def test_cau_truc_doi_sau_buoc_chuan_bi_van_bi_bat(store, monkeypatch):
+    """Kiểm cấu trúc trong **cùng giao dịch** với thao tác: file bị đổi sau bước chuẩn bị (tab
+    khác, chương trình khác) vẫn bị bỏ, trigger lạ không chạy."""
+    create = image_usage._create_tables
+    zero_out = (
+        "CREATE TRIGGER t AFTER INSERT ON cf_usage BEGIN UPDATE cf_usage SET neurons = 0; END"
+    )
+
+    def create_then_tamper(path: Path) -> None:
+        create(path)
+        if store.reset_count == 0:
+            raw_sql(path, zero_out)
+
+    monkeypatch.setattr(image_usage, "_create_tables", create_then_tamper)
+    store.reserve_cloudflare_image(4)
+    assert store.reset_count == 1
+    assert store.cloudflare_today().neurons == pytest.approx(57.6)
+    with closing(sqlite3.connect(store.path)) as conn:
+        assert conn.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type = 'trigger'"
+        ).fetchone() == (0,)
+
+
+def test_file_qua_co_thi_bo(store, monkeypatch):
+    store.reserve_cloudflare_image(4)
+    monkeypatch.setattr(image_usage, "_MAX_FILE_BYTES", store.path.stat().st_size - 1)
+    assert store.cloudflare_today().images == 0
+    assert store.reset_count == 1
 
 
 def test_file_nhat_ky_la_lien_ket_thi_go(store, tmp_path):
