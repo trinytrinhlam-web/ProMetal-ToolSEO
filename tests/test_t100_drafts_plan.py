@@ -64,7 +64,7 @@ def test_schema_3_round_trip_with_plan_and_images(store):
     snap = snapshot_with(real_image()).model_copy(update={"plan": ref()})
     saved = store.save(snap)
     loaded = store.load(saved.id)
-    assert SCHEMA_VERSION == 3 and loaded.schema_version == 3
+    assert SCHEMA_VERSION == 4 and loaded.schema_version == 4
     assert loaded.plan == ref() and loaded.parts[1].chosen_image == real_image()
     assert json.loads(read_row(store, saved.id))["plan"]["key"] == "B-001"
 
@@ -81,7 +81,7 @@ def test_v2_draft_keeps_its_image_and_has_no_plan(store):
     assert loaded.plan is None and loaded.dropped_images == 0
     assert loaded.parts[1].chosen_image == real_image()
     store.save(loaded)
-    assert json.loads(read_row(store, saved.id))["schema_version"] == 3
+    assert json.loads(read_row(store, saved.id))["schema_version"] == 4
 
 
 def _kept(old: object, new: object) -> bool:
@@ -122,7 +122,7 @@ def test_old_draft_on_users_machine_opens_and_resaves_as_v3(tmp_path, version):
     assert store.load_send_state(saved.id) == sent
     store.save(loaded)
     stored = json.loads(read_row(store, saved.id))
-    assert stored["schema_version"] == 3
+    assert stored["schema_version"] == 4
     old = {key: value for key, value in data.items() if key not in ("schema_version", "saved_at")}
     assert _kept(old, stored)
     assert store.load_send_state(saved.id) == sent
@@ -175,7 +175,7 @@ def test_plan_ref_built_in_code_must_be_valid():
 def test_unknown_newer_version_is_rejected(store):
     saved = store.save(DraftSnapshot(keyword="a"))
     data = json.loads(read_row(store, saved.id))
-    data["schema_version"] = 4
+    data["schema_version"] = 5
     write_row(store, saved.id, data)
     with pytest.raises(DraftError):
         store.load(saved.id)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -40,6 +42,110 @@ class Draft(BaseModel):
     title: str
     intro: str = Field(description="Đoạn mở bài, Markdown")
     sections: list[Section] = Field(description="Đúng thứ tự và tiêu đề như dàn ý")
+
+
+class Gap(BaseModel):
+    """Một chỗ viết chung vì thiếu chất liệu thật, ở chế độ tự động (T-141 1.4, T-144).
+
+    Mô tả trường dùng cùng chữ với lời dặn viết của Ngòi Bút (LC-T144-5): AI đọc cả hai. Mã kiểm
+    trước khi dùng (``seo_app.content.workflow.clean_gaps``); chỉ hiện ở bước duyệt, không bao giờ
+    vào bài hay lên website."""
+
+    section: int = Field(description="Số phần: 0 = mở bài, 1 = mục thứ nhất, …")
+    sentence: str = Field(
+        description="Câu viết chung, chép NGUYÊN VĂN từ bài (đúng từng ký tự, kể cả dấu ** nếu có)"
+    )
+    need: str = Field(description="Cần bổ sung gì, một câu ngắn, dưới 150 ký tự")
+
+
+class AutoDraft(Draft):
+    """Bài viết ở chế độ tự động: như ``Draft``, thêm ``gaps``.
+
+    ``gaps`` bắt buộc, không có giá trị mặc định: khuôn «strict» của OpenAI đòi đủ mọi trường.
+    ``Draft`` của đường soạn tay không đổi."""
+
+    gaps: list[Gap] = Field(
+        description="Các chỗ viết chung vì thiếu chất liệu thật, tối đa 10; không có thì để trống"
+    )
+
+
+# Khuôn prompt ảnh minh họa (T-141 1.10, T-153). Các thành phần chọn trong danh sách là chữ tiếng
+# Anh do Ngòi Bút viết (T-153) và Lá Chắn duyệt: AI chỉ chọn, không viết chữ tự do (LC-T141-18).
+ImagePosition = Literal[
+    "Foreground left",
+    "Foreground center",
+    "Foreground right",
+    "Midground left",
+    "Midground center",
+    "Midground right",
+    "Background left",
+    "Background center",
+    "Background right",
+]
+ImagePeople = Literal["Empty scene", "Only gloved hands in view", "A distant figure, back turned"]
+ImageAngle = Literal["Eye-level", "Low-angle", "High-angle", "Top-down"]
+ImageShot = Literal["close-up", "medium shot", "wide shot"]
+ImageLens = Literal["wide-angle lens", "standard lens", "short telephoto lens", "macro lens"]
+ImageLighting = Literal[
+    "soft daylight",
+    "overcast daylight",
+    "warm afternoon sun",
+    "workshop lighting",
+    "warm indoor lighting",
+]
+ImageComposition = Literal[
+    "subject centered", "rule of thirds", "softly blurred background", "symmetrical framing"
+]
+
+
+class ImageDetail(BaseModel):
+    """Thành phần 5: một chi tiết phụ và vị trí của nó trong khung ảnh."""
+
+    position: ImagePosition = Field(description="Vị trí trong khung, chọn trong danh sách")
+    detail: str = Field(description="Chi tiết phụ, tiếng Anh, dưới 35 ký tự")
+
+
+class ImagePromptSpec(BaseModel):
+    """Prompt ảnh AI theo từng thành phần (T-141 1.10). Mã kiểm từng trường rồi ghép
+    (``seo_app.images.prompt.compose_prompt``); trần ký tự nằm trong mã, không nằm trong khuôn: một
+    trường dài quá chỉ làm trống chỗ ảnh đó, không làm hỏng cả lần gọi."""
+
+    subject: str = Field(description="Thành phần 2 · vật chính, tiếng Anh, dưới 70 ký tự")
+    material: str = Field(description="Thành phần 3 · cỡ, chất liệu, màu, dưới 50 ký tự")
+    condition: str = Field(
+        description="Thành phần 4 · tình trạng hư hay thao tác đang làm, dưới 70 ký tự"
+    )
+    details: list[ImageDetail] = Field(description="Thành phần 5 · chi tiết phụ, tối đa 3")
+    people: ImagePeople = Field(description="Thành phần 6 · người, chọn trong danh sách")
+    setting: str = Field(description="Thành phần 7 · bối cảnh, nền, dưới 50 ký tự")
+    angle: ImageAngle = Field(description="Thành phần 8 · góc máy, chọn trong danh sách")
+    shot: ImageShot = Field(description="Thành phần 8 · cỡ cảnh, chọn trong danh sách")
+    lens: ImageLens = Field(description="Thành phần 9 · ống kính, chọn trong danh sách")
+    lighting: ImageLighting = Field(description="Thành phần 10 · ánh sáng, chọn trong danh sách")
+    composition: ImageComposition = Field(
+        description="Thành phần 11 · bố cục, chọn trong danh sách"
+    )
+    colors: str = Field(description="Thành phần 12 · màu chủ đạo, hai hay ba màu, dưới 25 ký tự")
+
+
+class ImageText(BaseModel):
+    """Chữ cho một chỗ ảnh. Chỗ ảnh thật: ``prompt`` là ``null``, ``summary_vi`` rỗng."""
+
+    slot: int = Field(description="Số chỗ ảnh, đúng số ghi ở khung dữ liệu của chỗ đó")
+    prompt: ImagePromptSpec | None = Field(
+        description="Chỗ ảnh AI: prompt tiếng Anh theo từng thành phần; chỗ ảnh thật: null"
+    )
+    summary_vi: str = Field(
+        description="Chỗ ảnh AI: một câu tiếng Việt dưới 120 ký tự tả ảnh sẽ tạo; ảnh thật: rỗng"
+    )
+    alt_vi: str = Field(description="Alt tiếng Việt")
+    caption_vi: str = Field(description="Chú thích tiếng Việt; chuỗi rỗng nếu không cần")
+
+
+class ImageTexts(BaseModel):
+    """Chữ cho mọi chỗ ảnh của bài, một lần gọi AI (T-141 1.7, LC-T141-19)."""
+
+    items: list[ImageText] = Field(description="Đúng một mục cho mỗi chỗ ảnh")
 
 
 class SectionText(BaseModel):

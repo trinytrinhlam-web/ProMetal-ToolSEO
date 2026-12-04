@@ -394,9 +394,9 @@ def test_t100_new_save_writes_v3_and_v4_is_unknown(store):
 
     saved = store.save(_snapshot(image=_image()))
     data = _read_json(store, saved.id)
-    assert data["schema_version"] == 3
+    assert data["schema_version"] == 4
     assert store.load(saved.id).parts[1].chosen_image == _image()
-    for version in (4, 99):
+    for version in (5, 99):
         _write_json(store, saved.id, {**data, "schema_version": version})
         with pytest.raises(DraftError):
             store.load(saved.id)

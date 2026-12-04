@@ -11,11 +11,14 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 from seo_app.ai import AIError, AIRouter
+from seo_app.ai.base import TokenLimitError
 from seo_app.content import prompts
 from seo_app.content.models import (
     Competitor,
     Draft,
     Flag,
+    Gap,
+    ImageTexts,
     Outline,
     OutlineItem,
     PlanSuggestions,
@@ -32,6 +35,8 @@ from seo_app.sanitize import break_autolinks, clean_ai_text, escape_link_syntax,
 if TYPE_CHECKING:  # chỉ để ghi kiểu: onpage.links → storage → drafts → workflow (vòng nhập)
     from datetime import date
 
+    from seo_app.content.rules import AltRules
+    from seo_app.images.prompt import ImagePromptRules, ImageSlot, SlotText
     from seo_app.onpage.links import Candidates, LinkReview
     from seo_app.plan.model import PlanRow
     from seo_app.plan.propose import ProposalSet
@@ -179,6 +184,45 @@ def clean_flags(parts: Sequence[Section], flags: Sequence[Flag]) -> list[Flag]:
             flag = flag.model_copy(update={"section": owner})
         seen.add(sentence)
         result.append(flag.model_copy(update={"sentence": sentence}))
+    return result
+
+
+# Chỗ thiếu chất liệu thật ở chế độ tự động (T-141 1.4, LC-T144-5, LC-T141-7).
+MAX_GAPS = 10
+GAP_NEED_LIMIT = 200
+
+
+def clean_gaps(parts: Sequence[Section], gaps: Sequence[Gap]) -> list[Gap]:
+    """Kiểm ``gaps`` AI trả về như ``clean_flags`` (LC-T144-5): câu phải có thật trong bài (AI ghi
+    nhầm số phần thì tìm ở phần khác), không trùng; «cần bổ sung gì» qua ``clean_ai_text``, một
+    dòng, ≤ 200 ký tự, không link, không email, không số điện thoại; tối đa 10 mục. Mục sai bị bỏ.
+
+    ``gaps`` chỉ hiện ở bước duyệt cuối (dấu vàng «Nên bổ sung»), không bao giờ vào bài hay lên
+    website."""
+    from seo_app.plan.model import personal_info  # nhập muộn: plan → content (vòng nhập)
+
+    seen: set[str] = set()
+    result: list[Gap] = []
+    for gap in gaps:
+        if len(result) >= MAX_GAPS:
+            break
+        need = " ".join(clean_ai_text(gap.need).split())
+        phones, emails = personal_info(need)
+        if not need or len(need) > GAP_NEED_LIMIT or phones or emails:
+            continue
+        if onpage_meta.has_link(need):
+            continue
+        sentence = break_autolinks(gap.sentence.strip())
+        if not sentence or sentence in seen or not 0 <= gap.section < len(parts):
+            continue
+        section = gap.section
+        if sentence not in parts[section].body:
+            owner = next((i for i, p in enumerate(parts) if sentence in p.body), None)
+            if owner is None:
+                continue
+            section = owner
+        seen.add(sentence)
+        result.append(Gap(section=section, sentence=sentence, need=need))
     return result
 
 
@@ -382,6 +426,60 @@ class ContentWriter:
         prompt = prompts.internal_links_prompt(title, parts, candidates.for_prompt())
         raw = self._run("links", prompt, links.LinkSuggestions)
         return links.check_suggestions(raw, parts, candidates)
+
+    # Chữ cho mọi chỗ ảnh của bài, một lần gọi (T-141 1.7, T-145)
+    def image_texts(
+        self,
+        slots: Sequence[ImageSlot],
+        *,
+        alt_rules: AltRules | None = None,
+        prompt_rules: ImagePromptRules | None = None,
+    ) -> list[SlotText]:
+        """Một lần gọi việc ``image_prompt`` cho mọi chỗ ảnh của bài (LC-T141-19); kết quả theo
+        thứ tự ``slots``, mỗi chỗ một ``SlotText`` đã kiểm (``seo_app.images.prompt``).
+
+        - Đầu vào mỗi chỗ chỉ là tiêu đề mục, mô tả chỗ cần ảnh, mặt thẻ trong danh sách cố định,
+          mỗi chỗ một khung riêng kèm số chỗ (LC-T140-10). **Không gửi ảnh nào**: ảnh thật chỉ có
+          alt, chú thích viết từ chữ (chủ dự án chọn 1A); không bao giờ tìm web, không công cụ.
+        - Chỗ ảnh AI: prompt ghép và kiểm trong mã (``compose_prompt``); alt «Minh họa…», chú thích
+          «Ảnh minh họa (AI)…» do mã bảo đảm.
+        - ``TokenLimitError`` hay AI trả sai khuôn: mọi chỗ của lần gọi trống kèm mã lý do
+          (``token_limit``, ``shape``), không dừng bài. Lỗi AI khác (mạng, hạn mức, khóa…) báo
+          lên như mọi việc khác để lượt chạy quyết định. Quá 8 chỗ: chỗ thừa không gửi
+          (``too_many``).
+        - ``alt_rules``, ``prompt_rules``: ``None`` thì đọc ``config/content.toml`` (chịu lỗi).
+        - Không ghi «đã duyệt» (LC-T141-4): kết quả chỉ là chữ chờ người dùng duyệt."""
+        from seo_app.images import prompt as image_prompt  # nhập muộn: images → content (vòng nhập)
+
+        checked = image_prompt.check_slots(slots)
+        sent, extra = checked[: image_prompt.MAX_SLOTS], checked[image_prompt.MAX_SLOTS :]
+        results: list[SlotText] = []
+        if sent:
+            if alt_rules is None:
+                alt_rules = image_prompt.load_alt_rules_safe()
+            if prompt_rules is None:
+                prompt_rules = image_prompt.load_image_prompt_rules()
+            provider, task = self.ai.get(image_prompt.IMAGE_PROMPT_TASK)
+            task = dataclasses.replace(task, web_search=False)  # A2: chỉ trả chữ theo khuôn
+            try:
+                raw = provider.generate(
+                    task,
+                    system=image_prompt.image_text_system(prompt_rules, alt_rules),
+                    prompt=image_prompt.image_text_prompt(sent, alt_rules),
+                    schema=ImageTexts,
+                )
+            except TokenLimitError:
+                results = image_prompt.failed_slots(sent, "token_limit")
+            except AIError as exc:
+                if exc.kind != "shape":
+                    raise
+                results = image_prompt.failed_slots(sent, "shape")
+            else:
+                if isinstance(raw, ImageTexts):
+                    results = image_prompt.check_image_texts(raw, sent, alt_rules=alt_rules)
+                else:
+                    results = image_prompt.failed_slots(sent, "shape")
+        return results + image_prompt.failed_slots(extra, "too_many")
 
     # Kế hoạch: AI đọc ghi chú định hướng dạng chữ tự do, đề xuất thay đổi (T-098)
     def plan_changes(

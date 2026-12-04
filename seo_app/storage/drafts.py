@@ -90,7 +90,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticSerializationError  # đi kèm pydantic, không phải thư viện mới
 
-from seo_app.ai.base import AIError
+from seo_app.ai.base import AI_ERROR_KINDS, AIError
 from seo_app.config import DEFAULT_TIMEZONE, PROJECT_ROOT
 from seo_app.content.models import OutlineItem, Research, Review
 from seo_app.content.workflow import clean_ai_line, clean_research, clean_review
@@ -111,6 +111,7 @@ from seo_app.images.folders import (
     SubFolder,
 )
 from seo_app.images.tags import SOURCE_AI, SOURCE_REAL, ImageTags, TagError, tags_for_image
+from seo_app.onpage.meta import has_link
 from seo_app.plan import model as plan_model
 from seo_app.sanitize import clean_ai_text, escape_link_syntax, strip_tags, unescape_link_syntax
 from seo_app.storage import sqlite_file
@@ -124,9 +125,10 @@ MAX_DRAFTS = 30
 MAX_DRAFT_BYTES = 5 * 1024 * 1024  # một nháp (JSON, UTF-8) không quá 5 MB
 STEP_COUNT = 5  # Chuẩn bị · Dàn ý · Viết & kiểm tra · SEO · Xuất bản
 # 1: chữ của bài (T-016). 2: thêm ảnh đã chọn cho chỗ cần ảnh (T-055). 3: gắn với dòng kế hoạch
-# (``plan``, T-100).
-SCHEMA_VERSION = 3
-_OLD_SCHEMA_VERSIONS = frozenset({1, 2})  # vẫn mở được, nâng lên SCHEMA_VERSION khi mở
+# (``plan``, T-100). 4: ảnh AI tạo trong app và lượt chạy tự động (``DraftImage.generated_sha256``…,
+# ``auto``; T-145, thiết kế T-140 2.7, T-141 1.8).
+SCHEMA_VERSION = 4
+_OLD_SCHEMA_VERSIONS = frozenset({1, 2, 3})  # vẫn mở được, nâng lên SCHEMA_VERSION khi mở
 _NO_IMAGE_VERSIONS = frozenset({1})  # khuôn chưa có ảnh đã chọn
 _ID_PATTERN = re.compile(r"[0-9a-f]{32}")
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")  # băm SHA-256 dạng hex thường (``hexdigest``)
@@ -216,6 +218,51 @@ _MSG_FOLDER_NAME = (
 MAX_SEND_STATE_BYTES = 4096
 _MSG_SEND_STATE_BROKEN = "Trạng thái gửi ghi trong nháp bị hỏng nên không đọc được."
 _MSG_DRAFT_GONE = "Nháp này không còn trong kho nháp (có thể vừa bị xóa ở tab khác)."
+# So giờ lưu (T-145, LC-T141-11): nháp vừa được lưu ở chỗ khác sau lần mở hay lần lưu mà ta biết.
+_MSG_DRAFT_CONFLICT = (
+    "Nháp này vừa được lưu ở tab khác (hay bởi lượt chạy tự động) nên app không ghi đè. Mở lại "
+    "nháp để xem bản mới nhất."
+)
+_MSG_EXPECTED_TIME = "Giờ lưu dùng để so phải có múi giờ."
+# Ảnh AI tạo trong app (khuôn 4; thiết kế T-140 2.7; LC-T140-20).
+AI_IMAGE_GENERATOR = "cloudflare-flux-1-schnell"  # hằng: FLUX.1 [schnell] trên Cloudflare
+MIN_IMAGE_STEPS = 1
+MAX_IMAGE_STEPS = 8  # như ``seo_app.ai.registry.IMAGE_MAX_STEPS`` (test giữ hai số bằng nhau)
+MAX_IMAGE_HISTORY = 3  # số ảnh trước giữ để «quay lại ảnh trước»
+MAX_SENT_PROMPT_CHARS = 2048  # như ``seo_app.ai.cloudflare_images.MAX_PROMPT_CHARS``
+# Lượt chạy tự động (khuôn 4; thiết kế T-141 1.8). Chỉ mã cố định, không chữ tự do: trang đổi mã
+# thành câu tiếng Việt. Không lưu «đang chạy»: trạng thái chạy chỉ ở sổ việc trong bộ nhớ (T-149).
+AUTO_ORIGINS = frozenset({"keyword", "plan"})
+AUTO_STEPS = (
+    "research",  # ① nghiên cứu
+    "outline",  # ② dàn ý
+    "write",  # ③ viết
+    "review",  # ④ rà soát, tự sửa
+    "seo",  # ⑤ SEO
+    "image_pick",  # ⑥ tự chọn ảnh thư mục
+    "image_texts",  # ⑥ chữ ảnh cả bài
+    "image_make",  # ⑥ tạo ảnh AI
+)
+AUTO_STOPS = frozenset({
+    *AI_ERROR_KINDS,  # loại lỗi AI, cùng tên với lỗi Cloudflare (T-142, T-148)
+    "user",  # người dùng bấm Dừng
+    "conflict",  # nháp vừa được lưu ở chỗ khác (save so giờ lưu)
+    "app_closed",  # app tắt giữa chừng
+})  # fmt: skip
+AUTO_NOTES = frozenset({
+    "notes_masked",  # ghi chú kế hoạch có số điện thoại, email: đã che
+    "notes_price",  # ghi chú kế hoạch có giá
+    "no_web_search",  # bước nghiên cứu không tìm Google (T-138)
+    "no_post_list",  # chưa có danh sách bài đã đăng: chưa gợi ý liên kết nội bộ
+    "review_not_rechecked",  # lần chấm lại văn phong lỗi
+    "seo_incomplete",  # ô SEO hỏng, để trống
+    "image_texts_failed",  # chưa viết được chữ ảnh
+    "images_stopped",  # ngừng tạo ảnh AI vì lỗi Cloudflare
+})  # fmt: skip
+MAX_AUTO_ATTEMPTS = 20
+MAX_GAPS = 10
+MAX_GAP_SENTENCE_CHARS = 2000
+MAX_GAP_NEED_CHARS = 200
 # Trạng thái gửi của nháp đã bị xóa hay bị dọn (T-130) giữ lại thành dòng «mồ côi» (không có nháp
 # đi kèm); giữ tối đa chừng này dòng mồ côi ghi gần nhất, như việc ghi Sheet còn nợ (T-100).
 MAX_ORPHAN_SEND_STATES = 200
@@ -236,6 +283,12 @@ class DraftError(Exception):
 
 class DraftGoneError(DraftError):
     """Nháp cần ghi đè không còn trong kho (``save(..., must_exist=True)``, T-092)."""
+
+
+class DraftConflictError(DraftError):
+    """Nháp đã được lưu ở chỗ khác sau lần mở hay lần lưu mà ta biết (``save(...,
+    expected_saved_at=…)``, T-145, LC-T141-11): không ghi gì, không thử lại. Lượt chạy tự động dừng
+    với mã ``conflict``."""
 
 
 _UNSET = object()  # ``save_plan_write``: không so rồi đặt
@@ -312,6 +365,36 @@ def _ai_prefixed(text: str, *, caption: bool = False) -> str:
     return fixed.caption if caption else fixed.alt
 
 
+def _sent_prompt(value: object) -> str:
+    """Prompt đã gửi Cloudflare của một ảnh trước: lọc như ``prompt`` (bỏ ký tự điều khiển, vô
+    hình), không rỗng, ≤ ``MAX_SENT_PROMPT_CHARS`` ký tự; dài hơn là sai khuôn (không cắt)."""
+    text = _clean_prompt(value)
+    if not isinstance(text, str) or not text or len(text) > MAX_SENT_PROMPT_CHARS:
+        raise ValueError(f"prompt ảnh trước phải có chữ, tối đa {MAX_SENT_PROMPT_CHARS} ký tự")
+    return text
+
+
+class DraftImageVersion(_Strict):
+    """Một ảnh AI tạo trước đó cho cùng chỗ ảnh (khuôn 4; T-140 2.7: «quay lại ảnh trước»): băm
+    SHA-256 của file WebP trong kho ảnh AI (``data/ai_images``) và prompt đã gửi. Kiểm chặt: băm sai
+    dạng, prompt rỗng hay dài quá là sai khuôn."""
+
+    sha256: str
+    prompt: str
+
+    @field_validator("sha256", mode="before")
+    @classmethod
+    def _sha256_hex(cls, value: object) -> str:
+        if isinstance(value, str) and _SHA256_PATTERN.fullmatch(value):
+            return value
+        raise ValueError("băm ảnh phải là 64 ký tự hex thường")
+
+    @field_validator("prompt", mode="before")
+    @classmethod
+    def _prompt_sent(cls, value: object) -> str:
+        return _sent_prompt(value)
+
+
 class DraftImage(_Strict):
     """Ảnh đã chọn cho một chỗ cần ảnh (T-055).
 
@@ -333,6 +416,15 @@ class DraftImage(_Strict):
     người dùng duyệt alt, để nháp mở lại vẫn so được ảnh trên máy với bản đã duyệt. Chỉ đi cùng lần
     duyệt của ảnh trong thư mục ảnh; sai dạng thì bỏ (giao diện bắt duyệt lại, không bỏ ảnh). Trống
     thì không ghi vào JSON: nháp không có băm giữ đúng khuôn cũ.
+
+    **Ảnh AI tạo trong app** (khuôn 4; T-140 2.7; LC-T140-20), chỉ khi ``root_index`` là ``None``:
+    ``generated_sha256`` (băm SHA-256 của file WebP trong kho ảnh AI, 64 ký tự hex thường),
+    ``generator`` (đúng hằng ``AI_IMAGE_GENERATOR``), ``steps`` (số nguyên 1–8, không nhận
+    ``True``), ba trường đi cùng nhau; ``history``: tối đa ``MAX_IMAGE_HISTORY`` ảnh trước (băm +
+    prompt đã gửi ≤ 2048 ký tự). ``prompt`` là prompt đã gửi. Kiểm chặt: sai là sai khuôn (đọc nháp
+    từ file thì chỉ bỏ ảnh đó). Trường trống không ghi vào JSON: nháp cũ giữ đúng khuôn cũ. Khuôn
+    không có chỗ cho mã công trình, khu vực hay giai đoạn (``extra="forbid"``): ảnh AI chỉ có hạng
+    mục (LC-T140-13). File ảnh mất trên máy: ``check_generated_images``.
     """
 
     source: str = SOURCE_AI
@@ -344,6 +436,18 @@ class DraftImage(_Strict):
     caption: str = ""
     prompt: str = ""
     approved_sha256: str = Field(default="", exclude_if=lambda value: not value)
+    generated_sha256: str = Field(default="", exclude_if=lambda value: not value)
+    generator: str = Field(default="", exclude_if=lambda value: not value)
+    steps: int | None = Field(
+        default=None,
+        strict=True,
+        ge=MIN_IMAGE_STEPS,
+        le=MAX_IMAGE_STEPS,
+        exclude_if=lambda value: value is None,
+    )
+    history: list[DraftImageVersion] = Field(
+        default_factory=list, max_length=MAX_IMAGE_HISTORY, exclude_if=lambda value: not value
+    )
 
     @field_validator("source", mode="before")
     @classmethod
@@ -383,8 +487,30 @@ class DraftImage(_Strict):
             return value
         return ""
 
+    @field_validator("generated_sha256", mode="before")
+    @classmethod
+    def _generated_hex(cls, value: object) -> str:
+        if isinstance(value, str) and (value == "" or _SHA256_PATTERN.fullmatch(value)):
+            return value
+        raise ValueError("băm ảnh AI phải là 64 ký tự hex thường")
+
+    @field_validator("generator", mode="before")
+    @classmethod
+    def _known_generator(cls, value: object) -> str:
+        if isinstance(value, str) and value in ("", AI_IMAGE_GENERATOR):
+            return value
+        raise ValueError("công cụ tạo ảnh không có trong danh sách")
+
     @model_validator(mode="after")
     def _check_place(self) -> DraftImage:
+        generated = (bool(self.generated_sha256), bool(self.generator), self.steps is not None)
+        if any(generated):
+            if not all(generated):
+                raise ValueError("ảnh AI tạo trong app phải có đủ băm, công cụ tạo và số bước")
+            if self.root_index is not None:
+                raise ValueError("ảnh trong thư mục ảnh không mang trường của ảnh AI tạo trong app")
+        if self.history and self.root_index is not None:
+            raise ValueError("ảnh trong thư mục ảnh không có ảnh AI trước")
         if self.root_index is None:
             if self.rel_path:
                 raise ValueError("đường dẫn ảnh thiếu số thứ tự thư mục gốc")
@@ -750,6 +876,98 @@ class PlanStatusWrite(_Strict):
         return self
 
 
+MAX_AUTO_IMAGES = 8  # số ảnh AI tối đa mỗi lượt chạy (C9 của T-140)
+
+
+def _plain_line(value: str) -> str:
+    """Một dòng chữ thường: không xuống dòng, không ký tự điều khiển, vô hình, surrogate lẻ."""
+    if any(_category(ch) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for ch in value):
+        raise ValueError("phải là một dòng chữ thường")
+    return value
+
+
+class DraftGap(_Strict):
+    """Một chỗ viết chung vì thiếu chất liệu thật (``AutoState.gaps``; T-141 1.4, LC-T144-5).
+
+    Kiểm chặt khi đọc nháp: số phần không âm; câu, «cần bổ sung gì» là một dòng chữ thường;
+    «cần bổ sung gì» ≤ 200 ký tự, không link, email, số điện thoại. Chỉ hiện ở bước duyệt cuối,
+    không vào bài, không lên website."""
+
+    section: int = Field(strict=True, ge=0, le=999)
+    sentence: str = Field(min_length=1, max_length=MAX_GAP_SENTENCE_CHARS)
+    need: str = Field(min_length=1, max_length=MAX_GAP_NEED_CHARS)
+
+    @field_validator("sentence", "need")
+    @classmethod
+    def _one_plain_line(cls, value: str) -> str:
+        return _plain_line(value)
+
+    @field_validator("need")
+    @classmethod
+    def _no_contact(cls, value: str) -> str:
+        phones, emails = plan_model.personal_info(value)
+        if phones or emails or has_link(value):
+            raise ValueError("không được có link, email hay số điện thoại")
+        return value
+
+
+class AutoState(_Strict):
+    """Lượt chạy tự động của nháp này (khuôn 4; thiết kế T-141 1.8). Bài soạn tay: ``None``.
+
+    - ``origin``: ``"keyword"`` (soạn theo từ khóa) hay ``"plan"`` (từ dòng kế hoạch);
+    - ``done``: các bước đã xong, tên trong ``AUTO_STEPS``, không trùng;
+    - ``stop``: mã lý do dừng trong ``AUTO_STOPS`` (rỗng: không dừng vì lỗi). Không chữ tự do:
+      trang đổi mã thành câu tiếng Việt cố định;
+    - ``attempts`` (0–20): số lần thử lại; ``images_made`` (0–8): số ảnh AI đã tạo trong lượt;
+    - ``notes``: mã dấu vàng trong ``AUTO_NOTES``, không trùng; ``gaps``: chỗ thiếu chất liệu thật
+      (≤ 10, ``DraftGap``);
+    - ``seo_write``: «Ghi SEO lên website», mặc định bật khi lượt chạy tạo nháp (LC-T141-17). Nằm ở
+      đây để không đụng khối SEO (``DraftSeo``);
+    - ``started_at``, ``updated_at``: có múi giờ.
+
+    Không lưu «đang chạy»: trạng thái chạy chỉ ở sổ việc trong bộ nhớ (T-149). Mọi trường kiểm chặt;
+    đọc nháp từ file mà phần này sai thì bỏ cả phần ``auto`` (nháp mở như bài soạn tay)."""
+
+    origin: str
+    done: list[str] = Field(default_factory=list, max_length=len(AUTO_STEPS))
+    stop: str = ""
+    attempts: int = Field(default=0, strict=True, ge=0, le=MAX_AUTO_ATTEMPTS)
+    images_made: int = Field(default=0, strict=True, ge=0, le=MAX_AUTO_IMAGES)
+    notes: list[str] = Field(default_factory=list, max_length=len(AUTO_NOTES))
+    gaps: list[DraftGap] = Field(default_factory=list, max_length=MAX_GAPS)
+    seo_write: bool = Field(default=True, strict=True)
+    started_at: AwareDatetime
+    updated_at: AwareDatetime
+
+    @field_validator("origin")
+    @classmethod
+    def _known_origin(cls, value: str) -> str:
+        if value not in AUTO_ORIGINS:
+            raise ValueError("nguồn lượt chạy không có trong danh sách")
+        return value
+
+    @field_validator("done")
+    @classmethod
+    def _known_steps(cls, value: list[str]) -> list[str]:
+        if any(step not in AUTO_STEPS for step in value) or len(set(value)) != len(value):
+            raise ValueError("bước đã xong không có trong danh sách hay bị trùng")
+        return value
+
+    @field_validator("stop")
+    @classmethod
+    def _known_stop(cls, value: str) -> str:
+        if value and value not in AUTO_STOPS:
+            raise ValueError("mã dừng không có trong danh sách")
+        return value
+
+    @field_validator("notes")
+    @classmethod
+    def _known_notes(cls, value: list[str]) -> list[str]:
+        if any(note not in AUTO_NOTES for note in value) or len(set(value)) != len(value):
+            raise ValueError("mã dấu vàng không có trong danh sách hay bị trùng")
+        return value
+
+
 class DraftSnapshot(_Strict):
     """Đủ để dựng lại trang Soạn bài. Chữ giữ đúng như trong session (xem «Cách giao diện dùng»
     trong ``docs/team/reports/T-016-tho-may.md``)."""
@@ -771,6 +989,8 @@ class DraftSnapshot(_Strict):
     ignored_flags: list[str] = Field(default_factory=list)
     seo: DraftSeo = Field(default_factory=DraftSeo)  # bước SEO (T-041); nháp cũ: trống
     plan: DraftPlanRef | None = None  # dòng kế hoạch đã mở bài này (T-100); nháp cũ: không có
+    # Lượt chạy tự động (T-145, khuôn 4); bài soạn tay: không có, không ghi vào JSON.
+    auto: AutoState | None = Field(default=None, exclude_if=lambda value: value is None)
     _dropped_images: int = PrivateAttr(default=0)
 
     @model_validator(mode="before")
@@ -847,6 +1067,21 @@ class DraftSnapshot(_Strict):
     ) -> DraftPlanRef | None:
         """Đọc nháp từ file: phần kế hoạch sai khuôn (sửa tay, hỏng) thì bỏ (nháp như không gắn
         với dòng kế hoạch nào), chữ và ảnh của bài giữ nguyên. Tạo trong code: sai là lỗi."""
+        try:
+            return handler(value)
+        except ValidationError:
+            if not _from_file(info):
+                raise
+            return None
+
+    @field_validator("auto", mode="wrap")
+    @classmethod
+    def _drop_broken_auto(
+        cls, value: object, handler: ValidatorFunctionWrapHandler, info: ValidationInfo
+    ) -> AutoState | None:
+        """Đọc nháp từ file: phần lượt chạy tự động sai khuôn (sửa tay, hỏng) thì bỏ cả phần đó,
+        nháp mở như bài soạn tay («Ghi SEO» về mặc định tắt); chữ, ảnh, SEO, kế hoạch của bài giữ
+        nguyên. Tạo trong code: sai là lỗi, báo ngay."""
         try:
             return handler(value)
         except ValidationError:
@@ -934,6 +1169,19 @@ class SendState(_Strict):
         )
 
 
+def _same_instant(stored: object, expected: datetime) -> bool:
+    """Giờ lưu ghi trong kho (cột ``saved_at``, chữ ISO có múi giờ) có đúng là ``expected`` không,
+    so theo thời điểm (khác múi giờ cùng thời điểm vẫn là một). Chữ hỏng, thiếu múi giờ: không
+    khớp."""
+    if not isinstance(stored, str):
+        return False
+    try:
+        moment = datetime.fromisoformat(stored)
+    except ValueError:
+        return False
+    return moment.utcoffset() is not None and moment == expected
+
+
 @dataclass
 class DraftStore:
     """Kho nháp trong một file SQLite. Mỗi thao tác mở và đóng kết nối riêng (an toàn khi
@@ -952,14 +1200,30 @@ class DraftStore:
 
     # ------------------------------------------------------------ thao tác
 
-    def save(self, snapshot: DraftSnapshot, *, must_exist: bool = False) -> DraftSnapshot:
+    def save(
+        self,
+        snapshot: DraftSnapshot,
+        *,
+        must_exist: bool = False,
+        expected_saved_at: datetime | None = None,
+    ) -> DraftSnapshot:
         """Tạo mới hoặc ghi đè nháp cùng mã. Trả về bản đã đặt ``saved_at``.
 
         ``must_exist`` (so rồi đặt, T-092): chỉ ghi đè nháp **còn** trong kho. Kiểm và ghi trong
         một giao dịch giữ khóa ghi từ đầu (``BEGIN IMMEDIATE``, như ``save_send_state``): nháp đã
         bị xóa (tab khác bấm «Xóa hẳn», kho đầy bỏ bớt, file nháp bị xóa) thì không ghi gì, báo
         ``DraftGoneError``. Tự lưu của tab còn mở bài đó dùng cách này: ``delete`` xóa cả trạng
-        thái gửi, nên lặng lẽ tạo lại nháp là mất khóa gửi trùng."""
+        thái gửi, nên lặng lẽ tạo lại nháp là mất khóa gửi trùng.
+
+        ``expected_saved_at`` (so giờ lưu, T-145, LC-T141-11): giờ lưu của bản ta đang có (lần mở
+        hay lần lưu trước, có múi giờ). Chỉ ghi khi nháp trong kho vẫn mang đúng giờ lưu đó, so
+        **trong cùng giao dịch** ``BEGIN IMMEDIATE`` với ``must_exist``. Lệch (tab khác, lượt
+        chạy khác vừa lưu): không ghi gì, ``DraftConflictError``, không thử lại. Nháp không còn:
+        ``DraftGoneError``. Lượt chạy tự động và tự lưu của trang dùng cách này."""
+        if expected_saved_at is not None and (
+            not isinstance(expected_saved_at, datetime) or expected_saved_at.utcoffset() is None
+        ):
+            raise DraftError(_MSG_EXPECTED_TIME)
         saved = snapshot.model_copy(update={"saved_at": datetime.now(ZoneInfo(self.timezone))})
         # Kiểm khuôn lại toàn bộ: model_copy không kiểm, và giao diện có thể đã sửa trường.
         try:
@@ -983,11 +1247,21 @@ class DraftStore:
             )
         assert saved.saved_at is not None
         with self._connect() as conn:
-            if must_exist:
-                conn.execute("BEGIN IMMEDIATE")  # lần xóa ở tab khác phải đợi giao dịch này xong
-                found = conn.execute("SELECT 1 FROM drafts WHERE id = ?", (saved.id,)).fetchone()
+            if must_exist or expected_saved_at is not None:
+                # Lần xóa, lần lưu ở tab khác phải đợi giao dịch này xong: so và ghi liền một khối.
+                conn.execute("BEGIN IMMEDIATE")
+                if expected_saved_at is None:  # chỉ «nháp còn»: đúng câu kiểm của T-092
+                    found = conn.execute(
+                        "SELECT 1 FROM drafts WHERE id = ?", (saved.id,)
+                    ).fetchone()
+                else:
+                    found = conn.execute(
+                        "SELECT saved_at FROM drafts WHERE id = ?", (saved.id,)
+                    ).fetchone()
                 if found is None:
                     raise DraftGoneError(_MSG_DRAFT_GONE)
+                if expected_saved_at is not None and not _same_instant(found[0], expected_saved_at):
+                    raise DraftConflictError(_MSG_DRAFT_CONFLICT)
             conn.execute(
                 "INSERT OR REPLACE INTO drafts (id, title, keyword, saved_at, saved_ts, data) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
@@ -1667,6 +1941,43 @@ def check_chosen_image(
         [image], library, tag_store=tag_store, scanned=scanned, ai_roots=ai_roots
     )
     return checked
+
+
+def check_generated_images(
+    snapshot: DraftSnapshot, store: object
+) -> tuple[DraftSnapshot, dict[int, str]]:
+    """Ảnh AI tạo trong app (``generated_sha256``) mà file trong kho ảnh AI của máy này mất, bị đổi
+    hay không đọc được (``store``: ``seo_app.images.generated.AIImageStore``; T-142): chỗ đó về
+    trống và báo, **không tự tạo lại** (LC-T140-20). «Về trống»: bỏ băm, công cụ tạo, số bước và
+    dấu «đã duyệt» (ảnh tạo lại là ảnh khác, phải duyệt lại); giữ prompt, alt, chú thích, ảnh trước
+    để người dùng bấm «Tạo lại» hay quay lại ảnh trước.
+
+    Trả (nháp mới, ``{số thứ tự phần: câu báo của kho}``); nháp đầu vào không bị sửa."""
+    from seo_app.images.generated import AIImageStoreError  # nhập muộn: chỉ khi kiểm ảnh AI
+
+    if not isinstance(snapshot, DraftSnapshot):
+        raise TypeError("check_generated_images cần DraftSnapshot.")
+    messages: dict[int, str] = {}
+    parts = []
+    for index, part in enumerate(snapshot.parts):
+        image = part.chosen_image
+        if image is not None and image.generated_sha256:
+            try:
+                store.load(image.generated_sha256)  # type: ignore[attr-defined]
+            except AIImageStoreError as exc:
+                messages[index] = str(exc)
+                cleared = {
+                    **image.model_dump(),
+                    "generated_sha256": "",
+                    "generator": "",
+                    "steps": None,
+                    "alt_approved": False,
+                }
+                part = part.model_copy(update={"chosen_image": DraftImage.model_validate(cleared)})
+        parts.append(part)
+    if not messages:
+        return snapshot, messages
+    return snapshot.model_copy(update={"parts": parts}), messages
 
 
 def _check_images(

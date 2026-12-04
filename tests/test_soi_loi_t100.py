@@ -592,7 +592,7 @@ def test_v2_draft_keeps_approved_image_hash_after_upgrade(tmp_path):
     assert loaded.dropped_images == 0 and loaded.parts[1].chosen_image.approved_sha256 == digest
     store.save(loaded)
     stored = json.loads(read_row(store, saved.id))
-    assert stored["schema_version"] == 3
+    assert stored["schema_version"] == 4
     assert stored["parts"][1]["chosen_image"]["approved_sha256"] == digest
 
 
