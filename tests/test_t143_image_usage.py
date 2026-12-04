@@ -115,7 +115,7 @@ def test_ngay_utc_doi_luc_7_gio_sang_viet_nam(store):
 def test_cham_tran_9000_thi_khong_ghi_khong_gui(store):
     count = 0
     with pytest.raises(UsageLimitReached):
-        while True:
+        for _ in range(200):  # quá 156 lượt: kho không ghi, không chặn thì test hỏng chứ không treo
             store.reserve_cloudflare_image(4)
             count += 1
     assert count == int(NEURON_DAILY_CAP // 57.6) == 156
