@@ -8,7 +8,7 @@
 | Giai đoạn | Chế độ tự động (thiết kế T-141) |
 | Mức ưu tiên | Cao |
 | Phụ thuộc | Không. **Đợt 1**, song song T-142, T-143 và T-144 → T-153 (khác file). Làm từ `main` mới nhất (đã gộp T-138) |
-| Trạng thái | Mới |
+| Trạng thái | Xong (gộp `main` 2026-12-04 qua `int/dot-1`) |
 
 ## Mục tiêu
 
@@ -71,9 +71,9 @@ S2 (không chép chữ máy chủ, không lộ khóa), A2.
 
 ## Tiêu chí xong
 
-- [ ] Yêu cầu 1–8, có test.
-- [ ] Test liên quan + test **mọi nơi gọi** lớp AI (các trang Soạn bài, Kế hoạch, Cài đặt, thử mù; test câu lỗi T-026, T-028, T-034) qua; `uv run ruff check .` sạch.
-- [ ] Báo cáo `docs/team/reports/T-148-tho-may.md`.
+- [x] Yêu cầu 1–8, có test.
+- [x] Test liên quan + test **mọi nơi gọi** lớp AI (các trang Soạn bài, Kế hoạch, Cài đặt, thử mù; test câu lỗi T-026, T-028, T-034) qua; `uv run ruff check .` sạch.
+- [x] Báo cáo `docs/team/reports/T-148-tho-may.md`.
 
 ## Kiểm thử và kiểm định
 
@@ -92,3 +92,5 @@ S2 (không chép chữ máy chủ, không lộ khóa), A2.
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu G, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-148`, nhánh `team/T-148`.
+- 2026-12-04 (Chỉ Huy B): Thợ Máy `1926247`, `1e29c45`, lượt 2 `0f9733f`, `ec54a6a`; Soi Lỗi `56344fd` ĐẠT CÓ ĐIỀU KIỆN; Lá Chắn đầy đủ (Fable) `e11d7f1` **ĐẠT CÓ ĐIỀU KIỆN**. Gộp `int/dot-1` `bcfca4d` (B.3: khúc `registry.py` giữ hai hàm T-142 + chữ ký `single_attempt` của T-148; sau gộp 4 file test T-148, 4 file T-142 và test lõi AI 1.520 qua, `ruff` sạch), gộp `main` 2026-12-04 qua `int/dot-1`. Test toàn bộ trên Windows (cây gộp `bcfca4d`, 4 phần): 25.345 qua, 0 hỏng.
+- Điều kiện còn mở (`docs/team/reports/T-148-la-chan.md` mục B, K): B.1 sổ đếm theo lệnh thật → T-149; B.2 chép một lỗi 429 thật của Gemini ở buổi thử AI thật (T-141 7.4) trước khi bật; B.4 hiện `AutoLimits.warnings` → T-146 (Cài đặt), T-149 (ghi chú lượt chạy); K.1 `CloudflareImageError` `super().__init__(message, kind=kind)` → T-149 (không sửa lúc gộp để không đưa mã chưa kiểm vào); K.2 trần `retry-after` của SDK `anthropic` → trước khi quay lại Claude; K.3 câu 429 ở `env_file.py` → phiếu dọn.

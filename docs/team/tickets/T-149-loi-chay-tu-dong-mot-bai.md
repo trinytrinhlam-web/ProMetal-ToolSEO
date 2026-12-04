@@ -135,3 +135,9 @@ A1, A2, A3, W1, W2 (lượt chạy không có lệnh WordPress nào), F3, D3.
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu H, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-149`, nhánh `team/T-149`.
+- 2026-12-04 (Chỉ Huy B), điều kiện từ đợt 1 (đọc biên bản trước khi làm):
+  - **LC-T144-1:** mọi lần gọi trong lượt chạy dùng `system_prompt(rules, auto=True)` (`ContentWriter` tính `self.system` một lần ở `__init__`); test bắt `system` từng lần gọi.
+  - **LC-T144-2:** chốt tự áp `auto_fixable` không áp góp ý trúng câu đang nằm trong `gaps`; sau lượt tự sửa kiểm lại `gaps` như `clean_flags`, đếm mục bị bỏ vào ghi chú lượt chạy.
+  - **LC-T144-3:** `title_hint` chỉ truyền khi qua mã kiểm (≤ 70 ký tự, có từ khóa chính, không link, không thông tin cá nhân); test ca tiêu đề toàn ký tự vô hình và ca có link. Kèm G-LC-1, G-LC-2 (Thấp) của T-144.
+  - **LC-T148 B.1:** sổ đếm theo lệnh thật (móc trước mỗi request, hay cộng đúng lệnh phụ đã ghim); test đếm trên cây gộp. **B.4:** ghi `AutoLimits.warnings` vào ghi chú lượt chạy. **K.1:** `CloudflareImageError.__init__` gọi `super().__init__(message, kind=kind)`, chạy lại test T-142.
+  - Chỗ: `docs/team/reports/T-144-la-chan.md`, `docs/team/reports/T-148-la-chan.md` mục B, K.

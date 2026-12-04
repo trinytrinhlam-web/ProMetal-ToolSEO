@@ -8,7 +8,7 @@
 | Giai đoạn | Chế độ tự động (thiết kế T-141) |
 | Mức ưu tiên | Cao |
 | Phụ thuộc | Không. **Đợt 1**, song song T-142, T-143, T-148 (khác file). Làm **trước** T-153 (cùng Ngòi Bút, cùng sửa ghi chú `config/ai.toml`). Làm từ `main` đã gộp T-138 (`prompts.py`, `config/ai.toml` đã đổi) |
-| Trạng thái | Mới |
+| Trạng thái | Xong (gộp `main` 2026-12-04 qua `int/dot-1`) |
 
 ## Mục tiêu
 
@@ -68,9 +68,9 @@ A1 (dữ liệu trong khung, chỉ thị ngoài khung), A2.
 
 ## Tiêu chí xong
 
-- [ ] Yêu cầu 1–6.
-- [ ] Test liên quan + test mọi nơi gọi `outline_prompt`, `write_prompt`, `review_prompt` và test đọc `config/ai.toml` (`test_ai.py`, `test_phase2_fixes.py`, `test_t138_gemini_flash.py`, `test_soi_loi_t051.py`) qua; `uv run ruff check .` sạch.
-- [ ] Báo cáo `docs/team/reports/T-144-ngoi-but.md`, kèm bảng R5 nếu đổi test ghim.
+- [x] Yêu cầu 1–6.
+- [x] Test liên quan + test mọi nơi gọi `outline_prompt`, `write_prompt`, `review_prompt` và test đọc `config/ai.toml` (`test_ai.py`, `test_phase2_fixes.py`, `test_t138_gemini_flash.py`, `test_soi_loi_t051.py`) qua; `uv run ruff check .` sạch.
+- [x] Báo cáo `docs/team/reports/T-144-ngoi-but.md`, kèm bảng R5 nếu đổi test ghim.
 
 ## Kiểm thử và kiểm định
 
@@ -88,3 +88,5 @@ A1 (dữ liệu trong khung, chỉ thị ngoài khung), A2.
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu C, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-144`, nhánh `team/T-144`.
+- 2026-12-04 (Chỉ Huy B): Ngòi Bút `7e4791d`; Soi Lỗi `1dc7d75` ĐẠT; Lá Chắn rút gọn (Fable) `4b8fe56` **ĐẠT CÓ ĐIỀU KIỆN**. Gộp `int/dot-1` `9726523` (cùng T-153), gộp `main` 2026-12-04 qua `int/dot-1`. Test toàn bộ trên Windows (cây gộp `bcfca4d`, 4 phần): 25.345 qua, 0 hỏng.
+- Điều kiện cho phiếu sau (`docs/team/reports/T-144-la-chan.md`): LC-T144-1, -2, -3 → T-149; LC-T144-4 → T-148 (đã làm ở lượt 2); LC-T144-5 (khuôn `Gap`) → T-145. G-LC-1 (docstring `system_prompt`), G-LC-2 (`_title_hint` kiểm trống trước `_neutralize`): Thấp, dọn cùng T-149.

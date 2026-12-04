@@ -8,7 +8,7 @@
 | Giai đoạn | Chế độ tự động (thiết kế T-141) và ảnh AI (thiết kế T-140) |
 | Mức ưu tiên | Cao |
 | Phụ thuộc | Không. **Đợt 1**, song song T-143, T-148 và T-144 → T-153 (khác file, mục Phạm vi). Làm từ `main` mới nhất |
-| Trạng thái | Mới |
+| Trạng thái | Xong (gộp `main` 2026-12-04 qua `int/dot-1`) |
 
 ## Mục tiêu
 
@@ -72,9 +72,9 @@ S1, S2, S3, A2 (ảnh trả về), F1 (file trong `data/`), D1 (không thư vi�
 
 ## Tiêu chí xong
 
-- [ ] Yêu cầu 1–13, có test.
-- [ ] Test liên quan + test mọi nơi gọi `registry.py`, `config.py` (cấu hình AI, `ENV_VARS`, `.env.example`, trang dùng `load_settings`) qua; `uv run ruff check .` sạch.
-- [ ] Báo cáo `docs/team/reports/T-142-tho-may.md`.
+- [x] Yêu cầu 1–13, có test.
+- [x] Test liên quan + test mọi nơi gọi `registry.py`, `config.py` (cấu hình AI, `ENV_VARS`, `.env.example`, trang dùng `load_settings`) qua; `uv run ruff check .` sạch.
+- [x] Báo cáo `docs/team/reports/T-142-tho-may.md`.
 
 ## Kiểm thử và kiểm định
 
@@ -93,3 +93,5 @@ S1, S2, S3, A2 (ảnh trả về), F1 (file trong `data/`), D1 (không thư vi�
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu A, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-142`, nhánh `team/T-142`.
+- 2026-12-04 (Chỉ Huy B): Thợ Máy `035c598`, lượt 2 `ab6b524`; Soi Lỗi `28bb809` ĐẠT CÓ ĐIỀU KIỆN; Lá Chắn đầy đủ (Fable) `a9ee007` **ĐẠT CÓ ĐIỀU KIỆN**. Gộp `int/dot-1` `4da1ee5`, gộp `main` 2026-12-04 qua `int/dot-1`. Test toàn bộ trên Windows (cây gộp `bcfca4d`, 4 phần): 25.345 qua, 0 hỏng.
+- Điều kiện còn mở (`docs/team/reports/T-142-la-chan.md` mục B, K): B.1 gọi thử Cloudflare thật cùng chủ dự án trước khi bật (T-141 7.4); B.2 fixture `AI_IMAGES_DIR` trong `tests/conftest.py` (T-143 hoặc phiếu đầu tiên đụng `conftest`); B.3 sổ rủi ro dòng Cloudflare → T-147; B.4 bộ lọc prompt cuối trước `generate` → T-145; K.1, K.2 (module vận chuyển chung, kiểm cạnh ảnh trước `load()`) → phiếu dọn sau đợt 1, trước khi bật lượt chạy tự động.
