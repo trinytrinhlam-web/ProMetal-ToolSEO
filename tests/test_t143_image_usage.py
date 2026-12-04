@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from seo_app.ai.limits import pacific_day  # khóa ngày của sổ đếm Gemini (T-148)
 from seo_app.config import PROJECT_ROOT
 from seo_app.images.autopick import ImageFingerprint
 from seo_app.images.data_dir import MSG_DATA_DIR_LINK
@@ -32,14 +33,8 @@ from seo_app.storage.image_usage import (
 )
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
-PACIFIC = ZoneInfo("America/Los_Angeles")
 MODEL = "gemini-3.8-flash"
 NOW = datetime(2026, 11, 19, 3, 0, tzinfo=UTC)
-
-
-def pacific_day(now: datetime) -> date:
-    """Như ``ai.limits.pacific_day`` của T-148 (chưa gộp): ngày giờ Thái Bình Dương."""
-    return now.astimezone(PACIFIC).date()
 
 
 def link_dir(link: Path, target: Path) -> None:
