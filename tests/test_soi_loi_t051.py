@@ -19,6 +19,7 @@ import unicodedata
 from collections import Counter
 
 import pytest
+from ai_config_samples import ai_text_on, set_configured_keys
 from streamlit.testing.v1 import AppTest
 
 import seo_app.content.rules as rules_module
@@ -39,8 +40,13 @@ KEY_FIELDS = {
     "gemini": "gemini_api_key",
 }
 WRITING_TASKS = ("research", "outline", "write", "rewrite", "review")
-# 4 dòng mà chú thích trong ai.toml bảo xóa dấu # khi bật việc tạo ảnh, theo đúng thứ tự.
-IMAGE_LINES = ("[tasks.image]", "provider", "model", "max_tokens")
+# 4 dòng mà chú thích trong ai.toml bảo xóa dấu # khi bật việc tạo ảnh, theo đúng thứ tự (R5, T-153:
+# khối Cloudflare có «steps» thay «max_tokens»).
+IMAGE_LINES = ("[tasks.image]", "provider", "model", "steps")
+# R5 (T-153): khối thật trong ai.toml nay là Cloudflare (hãng «cloudflare» có ở lớp AI từ T-142).
+# Các test cơ chế việc ảnh (khóa Gemini chỉ bị đòi khi gọi việc ảnh, thử mù không gợi ý mô hình
+# ảnh, quên dòng model) bật khối đó với bản mẫu Gemini này, như khối Gemini trước T-153.
+GEMINI_SAMPLE = {"provider": "gemini", "model": "gemini-nano-banana-2.1"}
 
 
 def _ai_text() -> str:
@@ -60,10 +66,11 @@ def enable_image_block(
     lines: int = len(IMAGE_LINES),
     keep_space: bool = False,
     provider: str | None = None,
+    model: str | None = None,
 ) -> str:
     """Làm như chú thích trong ai.toml: xóa dấu # ở ``lines`` dòng đầu của khối ``[tasks.image]``
     (các dòng sau để tắt). ``keep_space``: chỉ xóa «#», để lại dấu cách đầu dòng (người dùng hay
-    xóa như vậy trong Notepad). ``provider``: đổi hãng của việc ảnh.
+    xóa như vậy trong Notepad). ``provider``, ``model``: đổi hãng, mô hình của việc ảnh.
 
     Khối đã bật sẵn (sau T-053) cũng dùng được: hàm chỉ đặt lại dấu # theo ``lines``."""
     rows = text.split("\n")
@@ -75,6 +82,8 @@ def enable_image_block(
         assert body.startswith(prefix), f"dòng thứ {offset + 1} của khối ảnh: {row!r}"
         if prefix == "provider" and provider is not None:
             body = f'provider = "{provider}"'
+        if prefix == "model" and model is not None:
+            body = f'model = "{model}"'
         on = (" " if keep_space else "") + body
         rows[starts[0] + offset] = on if offset < lines else f"# {body}"
     return "\n".join(rows)
@@ -86,19 +95,25 @@ def _write(tmp_path, name: str, text: str):
     return path
 
 
-def _enabled_ai_toml(tmp_path):
-    return _write(tmp_path, "ai.toml", enable_image_block(_ai_text()))
+def _enabled_ai_toml(tmp_path, writing_on: str | None = None):
+    """Bản sao config/ai.toml, khối [tasks.image] đã bật. ``writing_on``: mọi việc khác chuyển sang
+    hãng này trước (T-138: điều bảo vệ «khóa Gemini chỉ bị đòi khi gọi việc ảnh» chỉ thử được khi
+    các việc viết dùng hãng khác Gemini, dù file đã commit đang dùng hãng nào)."""
+    text = _ai_text() if writing_on is None else ai_text_on(writing_on)
+    return _write(tmp_path, "ai.toml", enable_image_block(text, **GEMINI_SAMPLE))
 
 
 # ------------------------------------------------------------------ config/ai.toml
 
 
-def test_alt_task_is_claude_sonnet_with_small_budget():
-    # Quyết định 4A: alt viết bằng Claude Sonnet; việc ngắn nên effort thấp, không tìm web.
+def test_alt_task_follows_owner_decision_with_small_budget():
+    # Quyết định 4A (2026-10-19): alt viết bằng Claude Sonnet. Chủ dự án 18/11 tạm Gemini Flash cho
+    # mọi việc (T-138); có khóa Claude thì quay lại 4A (ghi chú đầu config/ai.toml). Việc ngắn nên
+    # effort thấp, không tìm web.
     alt = load_ai_config()["alt"]
     assert (alt.provider, alt.model, alt.effort, alt.max_tokens, alt.web_search) == (
-        "anthropic",
-        "claude-sonnet-5-5",
+        "gemini",
+        "gemini-3.8-flash",
         "low",
         2000,
         False,
@@ -108,8 +123,10 @@ def test_alt_task_is_claude_sonnet_with_small_budget():
 def test_old_tasks_still_load_next_to_alt():
     tasks = load_ai_config()
     assert {*WRITING_TASKS, "meta", "alt"} <= set(tasks)
-    assert tasks["research"].web_search is True
-    assert [n for n, t in tasks.items() if t.web_search] == ["research"]
+    # Điều bảo vệ: chỉ việc nghiên cứu được tìm web (links, plan thì không: Lá Chắn T-039, T-094).
+    assert {n for n, t in tasks.items() if t.web_search} <= {"research"}
+    # Chủ dự án 18/11 tạm tắt cả tìm web ở nghiên cứu (gói Gemini miễn phí hết hạn mức; T-138).
+    assert tasks["research"].web_search is False
 
 
 def test_ai_toml_header_names_three_providers_and_no_default():
@@ -132,10 +149,10 @@ def test_image_task_never_forces_an_extra_key_for_writing():
 
 
 def test_image_block_has_the_four_lines_the_comment_names():
-    # Chú thích bảo «xóa dấu # ở 4 dòng [tasks.image], provider, model, max_tokens»: khối phải
-    # có đúng 4 dòng đó, liền nhau, đúng thứ tự (hàm enable_image_block kiểm từng dòng).
+    # Chú thích bảo «xóa dấu # ở 4 dòng [tasks.image], provider, model, steps» (R5, T-153: khối
+    # Cloudflare): khối phải có đúng 4 dòng đó, liền nhau, đúng thứ tự (enable_image_block kiểm).
     text = _ai_text()
-    assert "dấu # ở 4 dòng [tasks.image], provider, model, max_tokens" in text
+    assert "dấu # ở 4 dòng [tasks.image], provider, model, steps" in text
     enable_image_block(text)
 
 
@@ -150,13 +167,13 @@ def test_enable_helper_also_works_when_block_is_already_on():
     "keep_space", [False, True], ids=["xoa-dau-thang-va-cach", "chi-xoa-dau-thang"]
 )
 def test_enabled_image_block_reads_as_gemini_and_keeps_other_tasks(tmp_path, keep_space):
-    path = _write(tmp_path, "ai.toml", enable_image_block(_ai_text(), keep_space=keep_space))
-    tasks = load_ai_config(path)
+    # R5 (T-153): bật khối thật với bản mẫu Gemini; khối Cloudflare không có dòng max_tokens.
+    text = enable_image_block(_ai_text(), keep_space=keep_space, **GEMINI_SAMPLE)
+    tasks = load_ai_config(_write(tmp_path, "ai.toml", text))
     image = tasks["image"]
-    assert (image.provider, image.model, image.max_tokens, image.web_search) == (
+    assert (image.provider, image.model, image.web_search) == (
         "gemini",
         "gemini-nano-banana-2.1",
-        2000,
         False,
     )
     assert {n: t for n, t in tasks.items() if n != "image"} == load_ai_config()
@@ -164,13 +181,17 @@ def test_enabled_image_block_reads_as_gemini_and_keeps_other_tasks(tmp_path, kee
 
 def test_half_enabled_image_block_gives_vietnamese_error(tmp_path):
     # Người dùng chỉ xóa # ở 2 dòng đầu (quên dòng model): báo rõ, không đoán tên mô hình.
-    path = _write(tmp_path, "ai.toml", enable_image_block(_ai_text(), lines=2))
+    # R5 (T-153): hãng mẫu Gemini, để câu báo là về dòng model, không về hãng chưa có.
+    text = enable_image_block(_ai_text(), lines=2, **GEMINI_SAMPLE)
+    path = _write(tmp_path, "ai.toml", text)
     with pytest.raises(AIError, match="«image».*model"):
         load_ai_config(path)
 
 
 def test_sl_t051_1_enabled_image_needs_gemini_key_only_when_called(tmp_path):
-    tasks = load_ai_config(_enabled_ai_toml(tmp_path))
+    # Bản mẫu: các việc viết bằng Claude, việc ảnh bằng Gemini (T-138: không phụ thuộc hãng
+    # đã commit).
+    tasks = load_ai_config(_enabled_ai_toml(tmp_path, writing_on="anthropic"))
     try:
         router = AIRouter(tasks, Settings(anthropic_api_key=FAKE_KEY))
     except AIError as exc:
@@ -214,8 +235,9 @@ def test_real_ai_toml_broken_on_disk_is_handled_like_t010(tmp_path, broken):
         path = tmp_path / "ai.toml"
         path.write_bytes(text.encode("cp1258", errors="replace"))
         match = "UTF-8"
-    else:  # file lưu dở giữa mục [tasks.alt]
-        path = _write(tmp_path, "ai.toml", text[: text.index('model = "claude-sonnet-5-5"') + 12])
+    else:  # file lưu dở giữa dòng model của mục [tasks.alt] (hãng nào cũng vậy: T-138)
+        cut = text.index('model = "', text.index("[tasks.alt]")) + 12
+        path = _write(tmp_path, "ai.toml", text[:cut])
         match = "cú pháp"
     with pytest.raises(AIError, match=match):
         load_ai_config(path)
@@ -484,8 +506,10 @@ def _analyze_button(at: AppTest):
     return next(b for b in at.button if b.label == "🔎 Phân tích từ khóa")
 
 
-def test_write_page_with_committed_config_needs_only_claude_key(project_root, monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+def test_write_page_with_committed_config_needs_only_configured_keys(project_root, monkeypatch):
+    # Chỉ khóa của các hãng đang ghi trong config/ai.toml (18/11: Gemini; trước đó: Claude) là đủ.
+    names = set_configured_keys(monkeypatch, FAKE_KEY)
+    assert names and len(names) < 3
     at = _open_write_page(project_root)
     assert not [w.value for w in at.warning if "API_KEY" in w.value]
     at.text_input(key="keyword").input("sửa cửa cuốn bị kẹt").run()
@@ -496,8 +520,11 @@ def test_write_page_with_committed_config_needs_only_claude_key(project_root, mo
 def test_sl_t051_1_write_page_with_image_enabled_does_not_ask_for_gemini_key(
     project_root, tmp_path, monkeypatch
 ):
+    # Bản mẫu viết bằng Claude, ảnh bằng Gemini, chỉ có khóa Claude (T-138: không phụ thuộc hãng
+    # đã commit).
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
-    monkeypatch.setattr(ai_registry.load_ai_config, "__defaults__", (_enabled_ai_toml(tmp_path),))
+    enabled = _enabled_ai_toml(tmp_path, writing_on="anthropic")
+    monkeypatch.setattr(ai_registry.load_ai_config, "__defaults__", (enabled,))
     at = _open_write_page(project_root)
     warnings = [w.value for w in at.warning]
     assert not any("GEMINI_API_KEY" in w for w in warnings), warnings
@@ -508,8 +535,10 @@ def test_write_page_with_image_block_touched_never_crashes_or_shows_key(
     project_root, tmp_path, monkeypatch, variant
 ):
     # Bật đủ (chưa có T-062) hay bật nửa chừng: trang báo tiếng Việt, khóa nút AI, không lộ khóa.
+    # R5 (T-153): bản mẫu Gemini như trước (khối thật Cloudflare: test T-153).
     lines = len(IMAGE_LINES) if variant == "bat-du" else 2
-    path = _write(tmp_path, "ai.toml", enable_image_block(_ai_text(), lines=lines))
+    text = enable_image_block(_ai_text(), lines=lines, **GEMINI_SAMPLE)
+    path = _write(tmp_path, "ai.toml", text)
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
     monkeypatch.setattr(ai_registry.load_ai_config, "__defaults__", (path,))
     at = _open_write_page(project_root)
@@ -531,7 +560,7 @@ def test_write_page_survives_broken_real_content_toml(project_root, tmp_path, mo
         path.write_text(text[: text.index('anh = "Ảnh thật') + 12], encoding="utf-8")
     else:
         path.write_text(text.replace("max_chars = 125", 'max_chars = "125"'), encoding="utf-8")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+    set_configured_keys(monkeypatch, FAKE_KEY)  # khóa của hãng đang được cấu hình (T-138)
     monkeypatch.setattr(rules_module.load_rules, "__defaults__", (path, tmp_path / NO_PROFILE))
     at = _open_write_page(project_root)
     if broken != "alt-sai-dang":
