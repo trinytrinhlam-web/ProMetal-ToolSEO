@@ -84,3 +84,4 @@ S1, S3 (tài liệu biến `.env` có chú thích, không giá trị thật).
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu F, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-147`, nhánh `team/T-147`.
+- 2026-12-04 (Chỉ Huy B), điều kiện từ đợt 1: **LC-T142 B.3** — sổ rủi ro `docs/team/security.md` thêm một dòng cho client Cloudflare (biến proxy, chứng chỉ của máy; cùng mức Thấp, cùng lý do dòng 15/10 và 28/10 của `requests`). **LC-T148 K.3** (một dòng sổ rủi ro): lỗi 429 ngày của Gemini có hơn 20 chi tiết sẽ hiện như gọi dày.

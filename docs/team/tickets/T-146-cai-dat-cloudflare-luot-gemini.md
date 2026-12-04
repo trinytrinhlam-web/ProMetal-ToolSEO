@@ -78,3 +78,4 @@ U1 (chữ hiện thuần), U2 (không đường dẫn đầy đủ), S2 (không 
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu E, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-146`, nhánh `team/T-146`.
+- 2026-12-04 (Chỉ Huy B), điều kiện từ đợt 1: **LC-T148 B.4** — `AutoLimits.warnings` (đọc `[auto]` chịu lỗi, T-148) phải hiện ở trang Cài đặt bằng câu cố định, để giá trị sai trong `config/ai.toml` không bị âm thầm thay bằng mặc định (`docs/team/reports/T-148-la-chan.md` mục B). Nút kiểm mã Cloudflare (`verify_token`) chỉ chạy khi bấm (T-142 trọng tâm 6). Phiếu cần sổ đếm của T-143: giao sau khi T-143 gộp.

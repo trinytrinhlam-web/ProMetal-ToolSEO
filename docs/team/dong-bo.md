@@ -59,6 +59,12 @@ Chỉ Huy B, cập nhật 2026-10-26 18:55. Agent chạy ở phiên con dưới 
 
 _Mục mới nhất ở trên cùng._
 
+### 2026-12-04 13:50 · Chỉ Huy B
+
+- Gộp đợt 1 bản 1.1 vào `main` (`bcfca4d`, qua `int/dot-1`): T-142, T-144 + T-153, T-148 (khúc `registry.py` gỡ theo LC-T148 B.3). Test toàn bộ Windows 4 phần (script `D:/ProMetal-ToolSEO/test-logs/full_test_chunks.sh`): 25.345 qua, 0 hỏng.
+- Điều kiện Lá Chắn của đợt 1 đã chép vào phiếu T-146, T-147, T-149 (và ghi chú T-142, T-144, T-148, T-153); điều kiện cho T-145 gửi thẳng Soi Lỗi/Lá Chắn T-145, ghi vào phiếu lúc gộp.
+- Đang: T-143 (lượt đột biến chạy lại sau khi app khởi động lại; phải gộp `main` mới), T-145 (nhánh từ `bcfca4d`, chạy test lớn).
+
 ### 2026-12-03 15:30 · Chỉ Huy B
 
 - Chủ dự án 03/12: đóng gói bản 1.0 ngay (thư mục + `run.bat`, không `.exe`); chế độ tự động vào bản 1.1.

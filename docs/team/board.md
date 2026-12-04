@@ -6,7 +6,7 @@ _Cập nhật: 2026-11-20 16:15 (Chỉ Huy B)._
 
 ## Tiến độ dự án (cho chủ dự án)
 
-**Bản 1.0 (bản thủ công): 100%, đóng gói 03/12/2026, nhãn `v1.0`** (hai buổi thử thật xong; Lá Chắn T-154 cho bật Hẹn giờ/Đăng ngay có điều kiện; ghi chú bản `docs/BAN-1.0.md`). **Bản 1.1 (chế độ tự động, T-141):** đợt 1/5 đang kiểm (T-142, T-143, T-144, T-148, T-153), đợt 2–5 chưa bắt đầu.
+**Bản 1.0 (bản thủ công): 100%, đóng gói 03/12/2026, nhãn `v1.0`** (hai buổi thử thật xong; Lá Chắn T-154 cho bật Hẹn giờ/Đăng ngay có điều kiện; ghi chú bản `docs/BAN-1.0.md`). **Bản 1.1 (chế độ tự động, T-141):** đợt 1/5: T-142, T-144, T-148, T-153 đã gộp `main` 04/12; T-143 đang làm. Đợt 2 (T-145) đang làm; đợt 3–5 chưa bắt đầu.
 
 | Giai đoạn | Hoàn thành | Đã làm được gì |
 |---|---|---|
@@ -38,12 +38,9 @@ Mỗi agent chạy ở một **phiên con** dưới phiên Chỉ Huy đang giữ
 |---|---|---|---|---|---|
 | [T-140](tickets/T-140-thiet-ke-anh-tu-chon-va-anh-ai-cloudflare.md) | Thiết kế ảnh tự chọn + ảnh AI Cloudflare | Thợ Máy | — | Xong (thiết kế 523a959, Lá Chắn Fable fb9d2ef ĐẠT CÓ ĐIỀU KIỆN; gộp main 2f65641) | [Thợ Máy](reports/T-140-tho-may.md) · [Lá Chắn](reports/T-140-la-chan.md) |
 | [T-141](tickets/T-141-thiet-ke-che-do-tu-dong.md) | Thiết kế chế độ tự động, duyệt một lần ở bước Xuất bản | Thợ Máy | — | Xong (thiết kế 9f34808, d23fdf4; Lá Chắn Fable đầy đủ 03568dc ĐẠT CÓ ĐIỀU KIỆN; 12 phiếu T-142 → T-153; gộp main 2f65641) | [Thợ Máy](reports/T-141-tho-may.md) · [Lá Chắn](reports/T-141-la-chan.md) |
-| [T-142](tickets/T-142-client-cloudflare-anh-ai-sach.md) | Đợt 1 · A: client Cloudflare Workers AI, ảnh AI sạch | Thợ Máy · T-142 | `team/T-142` | Thợ Máy 2 lượt (035c598, ab6b524); Soi Lỗi 28bb809 ĐẠT CÓ ĐIỀU KIỆN; Lá Chắn đầy đủ (Fable) a9ee007 **ĐẠT CÓ ĐIỀU KIỆN**; chờ gộp đợt 1 | [Thợ Máy](reports/T-142-tho-may.md) · [Soi Lỗi](reports/T-142-soi-loi.md) · [Lá Chắn](reports/T-142-la-chan.md) |
 | [T-143](tickets/T-143-tu-chon-anh-thu-muc-so-dem.md) | Đợt 1 · B: tự chọn ảnh thư mục, sổ ảnh đã dùng | Thợ Máy · T-143 | `team/T-143` | Đang làm | — |
-| [T-148](tickets/T-148-loai-loi-ai-mot-lop-thu-lai.md) | Đợt 1 · G: loại lỗi AI, một lớp thử lại, đếm lượt | Thợ Máy · T-148 | `team/T-148` | Thợ Máy xong 1e29c45; Soi Lỗi đang kiểm | [Thợ Máy](reports/T-148-tho-may.md) |
-| [T-144](tickets/T-144-loi-dan-bai-che-do-tu-dong.md) | Đợt 1 · C: lời dặn bài chế độ tự động | Ngòi Bút · T-144 | `team/T-144` | Ngòi Bút 7e4791d; Soi Lỗi 1dc7d75 ĐẠT; Lá Chắn rút gọn (Fable) 4b8fe56 **ĐẠT CÓ ĐIỀU KIỆN**; chờ gộp đợt 1 | [Ngòi Bút](reports/T-144-ngoi-but.md) · [Soi Lỗi](reports/T-144-soi-loi.md) · [Lá Chắn](reports/T-144-la-chan.md) |
-| [T-153](tickets/T-153-khuon-prompt-anh-chi-tiet.md) | Đợt 1 · M: khuôn prompt ảnh chi tiết (13 thành phần) | Ngòi Bút · T-153 | `team/T-153` (từ team/T-144) | Ngòi Bút b77bbe9; Soi Lỗi đang kiểm | [Ngòi Bút](reports/T-153-ngoi-but.md) |
-| T-145 → T-147, T-149 → T-152 | Đợt 2–5 chế độ tự động (D, E, F, H, J, K, L) theo thứ tự gộp T-141 mục 7.3 | — | — | Chờ đợt trước | — |
+| [T-145](tickets/T-145-chu-anh-khuon-prompt-khuon-nhap-4.md) | Đợt 2 · D: chữ ảnh, khuôn prompt, nháp khuôn 4 | Thợ Máy · T-145 | `team/T-145` (từ `bcfca4d`) | Đang làm (chạy test lớn) | — |
+| T-146, T-147, T-149 → T-152 | Đợt 3–5 chế độ tự động (E, F, H, J, K, L) theo thứ tự gộp T-141 mục 7.3; T-146 chờ T-143 | — | — | Chờ đợt trước | — |
 
 ## Chờ
 
@@ -70,6 +67,10 @@ Các việc này bắt đầu trước khi có đội agent. Khi xong, Chỉ Huy
 
 | Phiếu | Việc | Agent | Ngày xong | Kết quả |
 |---|---|---|---|---|
+| [T-148](tickets/T-148-loai-loi-ai-mot-lop-thu-lai.md) | Đợt 1 · G: loại lỗi AI (`AIError.kind`), một lớp thử lại, mục `[auto]` đọc chịu lỗi | Thợ Máy | 2026-12-04 | [Thợ Máy](reports/T-148-tho-may.md) 2 lượt · [Soi Lỗi](reports/T-148-soi-loi.md) ĐẠT CÓ ĐIỀU KIỆN · [Lá Chắn](reports/T-148-la-chan.md) (Fable) đầy đủ **ĐẠT CÓ ĐIỀU KIỆN** (B.1, B.4 → T-146, T-149). Gộp qua `int/dot-1`; Windows 25.345 test qua, 0 hỏng |
+| [T-153](tickets/T-153-khuon-prompt-anh-chi-tiet.md) | Đợt 1 · M: khuôn prompt ảnh chi tiết (13 thành phần), việc `image_prompt` | Ngòi Bút | 2026-12-04 | [Ngòi Bút](reports/T-153-ngoi-but.md) 2 lượt · [Soi Lỗi](reports/T-153-soi-loi.md) ĐẠT CÓ ĐIỀU KIỆN · [Lá Chắn](reports/T-153-la-chan.md) (Fable) **ĐẠT CÓ ĐIỀU KIỆN** (LC-T153-1 → -5 cho T-145) |
+| [T-144](tickets/T-144-loi-dan-bai-che-do-tu-dong.md) | Đợt 1 · C: lời dặn bài chế độ tự động (dàn ý, viết, rà soát) | Ngòi Bút | 2026-12-04 | [Ngòi Bút](reports/T-144-ngoi-but.md) · [Soi Lỗi](reports/T-144-soi-loi.md) ĐẠT · [Lá Chắn](reports/T-144-la-chan.md) (Fable) **ĐẠT CÓ ĐIỀU KIỆN** (LC-T144-1 → -3 cho T-149, -5 cho T-145) |
+| [T-142](tickets/T-142-client-cloudflare-anh-ai-sach.md) | Đợt 1 · A: client Cloudflare Workers AI, ảnh AI sạch, kho ảnh AI | Thợ Máy | 2026-12-04 | [Thợ Máy](reports/T-142-tho-may.md) 2 lượt · [Soi Lỗi](reports/T-142-soi-loi.md) ĐẠT CÓ ĐIỀU KIỆN · [Lá Chắn](reports/T-142-la-chan.md) (Fable) đầy đủ **ĐẠT CÓ ĐIỀU KIỆN** (B.1 gọi thử thật trước khi bật) |
 | [T-155](tickets/T-155-dong-goi-ban-1-0.md) | Đóng gói bản 1.0 (thư mục + `run.bat`): README «Cài trên máy mới (bản 1.0)», ghi chú bản `docs/BAN-1.0.md` | Thư Ký, Soi Lỗi | 2026-12-03 | [Thư Ký](reports/T-155-thu-ky.md) · [Soi Lỗi](reports/T-155-soi-loi.md): cài thử bản sạch **ĐẠT** · [Lá Chắn](reports/T-155-la-chan.md) (Fable) 2 lượt **ĐẠT**. 6 file test đọc README 172 qua. Nhãn **`v1.0`** |
 | [T-154](tickets/T-154-la-chan-doc-thu-that-hen-gio.md) | Lá Chắn đọc kết quả buổi thử thật Hẹn giờ/Đăng ngay (T-128) | Lá Chắn | 2026-12-03 | [Kết quả buổi thử](reports/T-154-thu-that-hen-gio.md) · [Lá Chắn](reports/T-154-la-chan.md) (Fable): **CHO BẬT CÓ ĐIỀU KIỆN** — (b) KHÔNG ĐỔI 3/3, (e) ĐẠT; chủ dự án đặt tên hiển thị + mật khẩu dài cho tài khoản phần mềm trước bài hẹn giờ đầu; 3 chỗ giao diện → phiếu sau. Gộp main 7334c3e |
 | [T-139](tickets/T-139-la-chan-doc-thu-that-google.md) | Lá Chắn đọc kết quả buổi thử thật Google (T-133) | Lá Chắn | 2026-11-20 | [Kết quả buổi thử](reports/T-139-thu-that-google.md) · [Lá Chắn](reports/T-139-la-chan.md) (Fable): **CHO DÙNG** trang 📈 Theo dõi, «Đưa vào kế hoạch» |

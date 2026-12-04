@@ -8,7 +8,7 @@
 | Giai đoạn | Ảnh AI (thiết kế T-140) trong chế độ tự động (thiết kế T-141) |
 | Mức ưu tiên | Cao |
 | Phụ thuộc | **Đợt 1**, làm **sau** T-144 (cùng Ngòi Bút, cùng sửa ghi chú `config/ai.toml`). Song song T-142, T-143, T-148 (khác file). T-145 đặt chữ của phiếu này vào mã |
-| Trạng thái | Mới |
+| Trạng thái | Xong (gộp `main` 2026-12-04 qua `int/dot-1`) |
 
 ## Mục tiêu
 
@@ -71,9 +71,9 @@ A1, A2.
 
 ## Tiêu chí xong
 
-- [ ] Yêu cầu 1–11.
-- [ ] Test đọc `config/*.toml` có sẵn (`test_ai.py`, `test_config_tolerance.py`, `test_t062_image_config.py`, `test_t138_gemini_flash.py`, `test_soi_loi_t051.py`, `test_soi_loi_t062.py`) qua; `uv run ruff check .` sạch.
-- [ ] Báo cáo `docs/team/reports/T-153-ngoi-but.md`, có bảng hằng bàn giao cho T-145.
+- [x] Yêu cầu 1–11.
+- [x] Test đọc `config/*.toml` có sẵn (`test_ai.py`, `test_config_tolerance.py`, `test_t062_image_config.py`, `test_t138_gemini_flash.py`, `test_soi_loi_t051.py`, `test_soi_loi_t062.py`) qua; `uv run ruff check .` sạch.
+- [x] Báo cáo `docs/team/reports/T-153-ngoi-but.md`, có bảng hằng bàn giao cho T-145.
 
 ## Kiểm thử và kiểm định
 
@@ -91,3 +91,5 @@ A1, A2.
 ## Ghi chú của Chỉ Huy
 
 - Lập 2026-11-19 từ thiết kế T-140/T-141 (phiếu M, mục 7 của `docs/team/reports/T-141-tho-may.md`; biên bản Lá Chắn `fb9d2ef`, `03568dc`). Worktree `wt-T-153`, nhánh `team/T-153`.
+- 2026-12-04 (Chỉ Huy B): Ngòi Bút `b77bbe9`, lượt 2 `c0710d4`, `8be06e0`; Soi Lỗi rút gọn `3b75cf5` ĐẠT CÓ ĐIỀU KIỆN; Lá Chắn rút gọn (Fable) `e5ab4d5` **ĐẠT CÓ ĐIỀU KIỆN** (chữ an toàn duyệt nguyên văn). Gộp `int/dot-1` `9726523` (cùng T-144), gộp `main` 2026-12-04 qua `int/dot-1`. Test toàn bộ trên Windows (cây gộp `bcfca4d`, 4 phần): 25.345 qua, 0 hỏng.
+- Điều kiện LC-T153-1 → -5 (`docs/team/reports/T-153-la-chan.md`): cho T-145 (hằng trong mã, đuôi vế người, `summary_vi` không rời máy, ngân sách 600/900, lời dặn hệ thống trong mã) và lần gọi thử thật.
