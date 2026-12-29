@@ -6,7 +6,8 @@
 | Phiếu | [T-145](../tickets/T-145-chu-anh-khuon-prompt-khuon-nhap-4.md) · đợt 2 · D · mức kiểm **đầy đủ**, Windows. Không gọi AI, Cloudflare thật; chỉ chạy test trong `wt-T-145` và bản sao tạm |
 | Ngày nộp | 2026-12-04 (+07:00, giờ theo lệnh `date`) |
 | Mã nguồn | `team/T-145` tại `062dd3c` (gốc `int/dot-1` `bcfca4d`). `main` `52453ed` chỉ khác gốc ở tài liệu |
-| Kết quả | **ĐẠT CÓ ĐIỀU KIỆN** · 0 Nghiêm trọng, 0 Cao, **1 Trung bình** (SL-T145-1), **3 Thấp** (SL-T145-2, SL-T145-4 mới; SL-T145-3 có từ trước). Mọi điều kiện Lá Chắn của phiếu có test chứng minh. **Đồng ý** để lớp 2 của B.4 sang T-149, kèm 3 điều kiện. 119 file test liên quan trên nhánh (4 phần): **13.030 qua, 0 hỏng**, 11 `xfail` có từ trước. Thử đột biến 43 chỗ bảo vệ chính: test Thợ Máy bắt 37, test Soi Lỗi bắt thêm 6 (2 sau khi làm chặt test), 0 sống. Gộp thử với `team/T-143`: 1.190 qua, 0 hỏng. |
+| Lượt 2 | 2026-12-29 (`efac531`): **ĐẠT** · SL-T145-1, SL-T145-4 đã sửa đúng, 0 lỗi mới (mục «Lượt 2» cuối báo cáo) |
+| Kết quả lượt 1 | **ĐẠT CÓ ĐIỀU KIỆN** · 0 Nghiêm trọng, 0 Cao, **1 Trung bình** (SL-T145-1), **3 Thấp** (SL-T145-2, SL-T145-4 mới; SL-T145-3 có từ trước). Mọi điều kiện Lá Chắn của phiếu có test chứng minh. **Đồng ý** để lớp 2 của B.4 sang T-149, kèm 3 điều kiện. 119 file test liên quan trên nhánh (4 phần): **13.030 qua, 0 hỏng**, 11 `xfail` có từ trước. Thử đột biến 43 chỗ bảo vệ chính: test Thợ Máy bắt 37, test Soi Lỗi bắt thêm 6 (2 sau khi làm chặt test), 0 sống. Gộp thử với `team/T-143`: 1.190 qua, 0 hỏng. |
 
 ## Tóm tắt (cho chủ dự án)
 
@@ -186,3 +187,79 @@ Gợi ý sửa:
   - `T-145-soi-loi-gop-thu-t143.log`: gộp thử với `team/T-143`;
   - `T-145-soi-loi-audit-data.txt`: móc kiểm `data/`.
 - Chỉ commit báo cáo này và `tests/test_soi_loi_t145.py`. Không sửa mã của Thợ Máy.
+
+## Lượt 2 (rút gọn: chỉ phần sửa)
+
+| Mục | Nội dung |
+|---|---|
+| Ngày | 2026-12-29 (+07:00, giờ theo lệnh `date`) |
+| Mã nguồn | `team/T-145` `c94fda7..efac531` (`c547c1e` sửa mã và test, `efac531` bằng chứng). Sửa ở `drafts.py` (`DraftGap.sentence`), `workflow.py` (`clean_gaps`), `prompt.py` (thứ tự kiểm độ dài), 3 file test T-145; trong `tests/test_soi_loi_t145.py` chỉ gỡ 2 dấu `xfail` |
+| Kết quả | **ĐẠT** · SL-T145-1 (Trung bình) và SL-T145-4 (Thấp) **đã sửa đúng**, 0 lỗi mới, 3 ghi nhận. `xfail` của SL-T145-2, SL-T145-3 còn nguyên. 9 file test T-145 và nơi gọi thẳng: **1.399 qua, 0 hỏng**, 3 `xfail`. Thử đột biến 9 chỗ vừa sửa: test Thợ Máy bắt 7, 2 sống là đột biến tương đương. |
+
+### Tóm tắt (cho chủ dự án)
+
+- **Danh sách «chỗ nên bổ sung chất liệu thật» nay luôn lưu được vào nháp.** Câu có địa chỉ web hay email vẫn được giữ, mở lại nháp vẫn y nguyên và vẫn tô đúng chỗ trong bài.
+- **Câu mô tả ảnh dài quá nay báo đúng «dài quá».** Câu dài có link vẫn bị chặn như trước.
+- Không có lỗi mới. Anh/chị chưa phải làm gì.
+
+### SL-T145-1 — **đã sửa**
+
+- **`DraftGap.sentence` nhận ký tự rộng 0 chỉ ở đúng chỗ `break_autolinks` chèn.** 24 ca bị từ chối (test mới `test_l2_draftgap_tu_choi_rong_0_sai_cho_link_chua_ngat_va_cf_khac`):
+  - ký tự rộng 0 sai chỗ: đầu câu, cuối câu, giữa từ, sau «www» mà không đứng trước «.», trước «//» mà không sau «:/», hai ký tự liền;
+  - địa chỉ chưa ngắt: `www.`, `https://`, email, email viết bằng mã «&#64;»;
+  - xuống dòng, U+2028;
+  - 12 ký tự Cf khác: ZWNJ, ZWJ, LRM, RLM, RLO, LRI, nối từ, BOM, gạch mềm, U+180E, ALM, ký tự thẻ.
+- **Mọi mục `clean_gaps` giữ đều lưu được vào nháp và mở lại y nguyên.** Đã thử 11 dạng câu có link (test mới `test_l2_cau_co_link_duoc_giu_khop_than_bai_luu_mo_lai_y_nguyen`):
+  - `www.`, `https://`, `HTTPS://` viết hoa, có cổng `:8080`;
+  - email, email có «+», hai link một câu (có `?y=1&z=2`);
+  - link trong ngoặc, link in đậm, email viết bằng mã «&#64;», câu AI chép từ bản đã ngắt.
+
+  Cả 11 dạng: `clean_gaps` giữ; câu nằm trong thân bài sau `clean_ai_text`, nên tô được; lưu vào nháp rồi mở lại giống từng ký tự.
+- **Ngắt và bỏ ngắt là nghịch đảo của nhau.** Thử 1.500 câu ghép ngẫu nhiên từ mảnh link, email, mã ký tự, ký tự ngắt có sẵn (`test_l2_ngat_bo_ngat_la_nghich_dao_nen_phan_siet_khong_bo_oan`, hạt giống cố định):
+  - `break_autolinks(unbreak_autolinks(câu đã ngắt)) == câu đã ngắt` ở mọi câu;
+  - `DraftGap` nhận câu đã ngắt; chỉ từ chối khi còn ký tự rộng 0 sai chỗ.
+- **9 ca gỡ `xfail` đúng:** diff `tests/test_soi_loi_t145.py` chỉ bỏ 6 dòng của 2 dấu `xfail`, không đổi phép so nào. Cả 9 ca qua: SL-T145-1 ×6, SL-T145-4 ×3.
+
+### Phần siết thêm: câu có địa chỉ chưa ngắt bị từ chối — **không làm mất gợi ý nào trong lượt chạy thật**
+
+- **Trong lượt chạy thật, câu chưa ngắt tới `clean_gaps` thường xuyên.** AI viết bài và `gaps` trong cùng một câu trả lời, nên câu AI chép có địa chỉ ở dạng thô (`www.example.vn`).
+- **Nhưng `clean_gaps` tự ngắt câu** (`break_autolinks`) trước khi so với thân bài và trước khi dựng `DraftGap`. Thêm vào đó, ngắt và bỏ ngắt là nghịch đảo (mục trên), nên `DraftGap` không bao giờ thấy câu chưa ngắt từ `clean_gaps`. Thử thật: cả 11 dạng câu có link đều được giữ.
+- **Phần siết chỉ chặn nháp bị sửa tay.** Khi đó cả phần `auto` bị bỏ, bài vẫn mở (test của Thợ Máy).
+- **Gợi ý có thể mất, nhưng không do phần siết:**
+  - (a) Câu có ký tự vô hình khác mà thân bài vẫn giữ. `clean_ai_text` giữ mọi ký tự Cf (đã thử 13 loại). Ví dụ emoji ghép (người + cờ lê, nối bằng ZWJ U+200D), dấu RLM. Câu đó khớp thân bài nhưng khuôn lưu không nhận, nên chốt cuối bỏ: mất dấu «Nên bổ sung» của câu ấy, không lỗi (test mới `test_l2_cau_co_ky_tu_vo_hinh_trong_than_bai_bi_bo_khong_loi`). Trước lượt 2, ca này làm hỏng lượt chạy (SL-T145-1).
+  - (b) Câu có link Markdown, `<https://…>`, thẻ `<a>`. Thân bài sau `clean_ai_text` khác câu AI chép, nên câu bị bỏ ở bước «câu có thật trong bài». Có từ trước, như `clean_flags`.
+
+### SL-T145-4 — **đã sửa**
+
+- Cả ba đường (`wrap_prompt`, `compose_prompt` qua `_checked_field`, `check_final_prompt`) kiểm độ dài trước bộ kiểm, báo `long` «Prompt (hay một thành phần của prompt) dài quá giới hạn.».
+- **Chữ dài có link thật vẫn bị chặn** (test mới `test_l2_chu_dai_co_link_that_van_bi_chan_bao_dai_qua`, 3 ca: `www.`, `https://`, tên miền trần): dài hơn 1.000 ký tự thì cả ba đường báo «dài quá»; cùng link trong chữ ngắn thì cả ba đường báo đúng `link`.
+- `_assemble` đổi thứ tự theo cho đồng bộ: không đổi gì quan sát được, vì chuỗi ghép tối đa 883 ký tự (đột biến L09 bên dưới).
+
+### `xfail` còn lại — **đúng**
+
+`test_sl_t145_2_luu_cung_nhip_dong_ho_khong_ghi_de_ban_moi` (1 ca) và `test_sl_t145_3_nhap_khuon_moi_hon_khong_bi_bao_la_hong` (2 ca) vẫn `xfail(strict=True)`, lý do không đổi.
+
+### Thử đột biến lượt 2 — **9 đột biến: 7 bị bắt, 2 tương đương**
+
+Bản sao tạm (`git archive` HEAD + file test Soi Lỗi + `docs/team/reports`), mỗi lần một đột biến, chạy một lượt một lúc. Test Thợ Máy (3 file T-145, `-x`) trước; sống thì test Soi Lỗi. Bản gốc chạy trước: Thợ Máy 332 qua, Soi Lỗi 192 qua và 3 `xfail`; `seo_app` nạp từ bản sao. Log: `T-145-soi-loi-l2-dot-bien.log`.
+
+| Kết quả | Số | Đột biến (ca bắt đầu tiên) |
+|---|---|---|
+| Test Thợ Máy bắt | 7 | L01 `DraftGap` bỏ phép so với bản ngắt lại (`test_bad_auto_fields_are_refused[gap-cau-link-chua-ngat]`); L02 `DraftGap` bỏ bước gỡ ngắt (`test_sentence_with_web_address_is_kept_and_storable[www]`); L03 `clean_gaps` bỏ chốt cuối dựng `DraftGap` (`test_final_gate_drops_what_the_draft_cannot_store_without_taking_a_slot`); L04 «cần gì» không bỏ ký tự Cf (`test_invisible_marks_are_removed_from_need[gach-mem]`); L06, L07, L08 kiểm độ dài sau bộ kiểm ở `_checked_field`, `wrap_prompt`, `check_final_prompt` (`test_too_long_is_reported_before_other_problems_on_every_path[duoi-1000]`) |
+| Sống cả hai (tương đương) | 2 | L05 `clean_gaps` bỏ kiểm câu nhiều dòng: chốt cuối `DraftGap` vẫn bỏ câu đó, kết quả y hệt (lớp đỡ kép). L09 `_assemble` kiểm độ dài sau bộ kiểm: chuỗi ghép tối đa 883 ký tự (trần từng trường; phần sửa tay ≤ 600), không bao giờ tới ngưỡng 1.000 của `has_link`, nên không quan sát được |
+
+### Test lượt 2
+
+- 9 file (3 file T-145, `test_soi_loi_t145.py`, `test_sanitize_autolink.py`, `test_soi_loi_t031.py`, `test_publish_markdown.py`, `test_t153_cau_hinh_anh.py`, `test_t092_nhap_bi_xoa.py`): **1.399 qua, 0 hỏng**, 3 `xfail` (SL-T145-2, SL-T145-3), 17:04 → 17:08. Log `T-145-soi-loi-l2-lien-quan.log`. Không có thư mục `data/` trong worktree.
+- `tests/test_soi_loi_t145.py`: **192 qua, 3 `xfail`**. 40 ca mới của lượt 2 qua hết.
+- Không chạy lại 132 file: Chỉ Huy B đã đối chiếu log của Thợ Máy (14.036 qua, 0 hỏng).
+- `ruff check`, `ruff format --check` file test: sạch. Không CR, không ký tự lạ.
+- detect-secrets: quét bản sao tạm (`PYTHONUTF8=1`, `--all-files`) gồm báo cáo, file test và một file mồi: mồi ra 3 phát hiện (Secret Keyword, Base64, AWS), hai file 0.
+
+### Ghi nhận lượt 2
+
+- **GN-L2-1 · Gợi ý mất lặng lẽ khi câu có ký tự vô hình** (mục (a) ở trên). Hiếm, không hại an toàn. T-149 đã có LC-T144-2: đếm mục bị bỏ vào ghi chú lượt chạy. Nên đếm cả mục chốt cuối bỏ.
+- **GN-L2-2 · Khuôn lưu `DraftGap` gắn với cách ngắt hiện tại của `break_autolinks`.** Nếu sau này `_AUTOLINK_CUT` ngắt thêm kiểu link mới, câu đã lưu trong nháp cũ (ngắt theo luật cũ) sẽ không còn qua `break_autolinks(unbreak_autolinks(câu)) == câu`. Khi đó mở nháp cũ là mất cả phần `auto`. Thân bài cũ cũng ngắt theo luật cũ, nên tô câu cũng lệch. Đổi hàm ngắt thì phải nâng khuôn nháp, hay chuyển dữ liệu, kèm test.
+- **GN-L2-3 · Mọi đường tạo `DraftGap` phải đi qua `clean_gaps`, hay tự gọi `break_autolinks` trước.** Ví dụ nếu T-150 cho sửa câu ở bước duyệt. Không thì câu có địa chỉ sẽ bị `DraftGap` từ chối.
+
+Script lượt 2 (ghi chú chung `T-145-soi-loi-scripts/`): `sl145_mutate_l2.py`.

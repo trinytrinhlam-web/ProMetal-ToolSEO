@@ -19,6 +19,7 @@ Ký tự đặc biệt viết bằng ``chr(0x…)`` (công cụ ghi file có th�
 from __future__ import annotations
 
 import json
+import random
 import sqlite3
 import threading
 import time
@@ -45,7 +46,7 @@ from seo_app.content.rules import AltRules, ContentRules
 from seo_app.content.workflow import ContentWriter, clean_draft, clean_gaps
 from seo_app.images import prompt as P
 from seo_app.images.alt import AI_ALT_PREFIX, AI_CAPTION_PREFIX
-from seo_app.sanitize import clean_ai_text
+from seo_app.sanitize import break_autolinks, clean_ai_text, unbreak_autolinks
 from seo_app.storage import drafts as D
 from tests.fake_cloudflare import (
     ACCOUNT,
@@ -775,3 +776,154 @@ def test_draftgap_va_autostate_tu_choi_du_lieu_la_tu_file(store):
         assert loaded.auto is None and loaded.keyword == "cổng sắt", bad
     with pytest.raises(ValidationError):
         D.DraftGap(section=0, sentence="Cổng cũ.", need="email ban@example.vn")
+
+
+# ===================================================== Lượt 2: SL-T145-1, SL-T145-4 đã sửa
+
+NOW_L2 = datetime(2026, 12, 29, 9, 0, tzinfo=UTC)
+LINK_SENTENCES = {
+    "www": "Xem www.example.vn trước khi chọn.",
+    "https": "Mẫu ở https://example.vn/bang-mau nhé.",
+    "https-hoa": "Mẫu ở HTTPS://EXAMPLE.VN nhé.",
+    "cong": "Bảng giá ở http://example.vn:8080/gia nhé.",
+    "email": "Gửi ban@example.vn nhé.",
+    "email-cong": "Gửi ban+tho@example.vn nhé.",
+    "hai-link": "Xem www.a.vn hay https://b.vn/x?y=1&z=2 nhé.",
+    "link-ngoac": "Xem (www.example.vn) nhé.",
+    "dam": "Xem **www.example.vn** trước.",
+    "ma-ky-tu": "Gửi ban&#64;example.vn nhé.",
+    "ai-chep-ban-da-ngat": "Xem www" + ZWSP + ".example.vn nhé.",
+}
+
+
+@pytest.mark.parametrize("case", list(LINK_SENTENCES), ids=list(LINK_SENTENCES))
+def test_l2_cau_co_link_duoc_giu_khop_than_bai_luu_mo_lai_y_nguyen(case, store):
+    """Câu có địa chỉ web, email (11 dạng, kể cả cổng, mã ký tự «&#64;», câu AI chép từ bản đã
+    ngắt): ``clean_gaps`` giữ, câu còn nằm trong thân bài (tô được), lưu vào nháp rồi mở lại y
+    nguyên từng ký tự (SL-T145-1)."""
+    sentence = LINK_SENTENCES[case]
+    body = clean_ai_text("Mở đầu. " + sentence + " Hết.")
+    (kept,) = clean_gaps(
+        [Section(heading="", body=body)], [Gap(section=0, sentence=sentence, need="Ý")]
+    )
+    assert kept.sentence in body
+    gaps = [D.DraftGap(**kept.model_dump())]
+    auto = D.AutoState(origin="keyword", gaps=gaps, started_at=NOW_L2, updated_at=NOW_L2)
+    saved = store.save(D.DraftSnapshot(keyword="cổng sắt", auto=auto))
+    loaded = store.load(saved.id)
+    assert loaded.auto is not None
+    assert [gap.sentence for gap in loaded.auto.gaps] == [kept.sentence]
+
+
+def _random_link_texts(count: int = 1500) -> list[str]:
+    rng = random.Random(145)
+    pieces = [
+        "www.a.vn", "WwW.b.vn", "wWw.", "https://c.vn/d", "HTTP://E.VN:80/", "ftp://f.vn",
+        "a@g.vn", "x.y+z@h.vn", "a&#64;i.vn", "Ww&#87;.j.vn", "&#58;//k.vn", "\\@", ":/", "//",
+        "@", "www", ".", "Cổng", "sắt", "giá", "(", ")", "**", ",", ";", ":", "&", "=", '"',
+        ZWSP + ".", "www" + ZWSP + ".l.vn", ":/" + ZWSP + "/m.vn", "n" + ZWSP + "@o.vn",
+    ]  # fmt: skip
+    texts = []
+    for _ in range(count):
+        joiner = rng.choice(["", " "])
+        texts.append(joiner.join(rng.choice(pieces) for _ in range(rng.randint(1, 6))))
+    return texts
+
+
+def test_l2_ngat_bo_ngat_la_nghich_dao_nen_phan_siet_khong_bo_oan():
+    """Cơ sở để phần siết của ``DraftGap`` (câu chỉ có ký tự ngắt đúng chỗ ``break_autolinks`` chèn)
+    không bỏ oan câu nào ``clean_gaps`` đưa tới: 1.500 câu ghép ngẫu nhiên từ mảnh link, email, mã
+    ký tự, ký tự ngắt có sẵn. Câu đã ngắt, bỏ ngắt rồi ngắt lại vẫn y hệt. ``DraftGap`` nhận câu đã
+    ngắt; chỉ từ chối khi còn ký tự rộng 0 nằm sai chỗ (không phải do hàm ngắt chèn)."""
+    for text in _random_link_texts():
+        broken = break_autolinks(text)
+        assert break_autolinks(unbreak_autolinks(broken)) == broken, text
+        if ZWSP in unbreak_autolinks(broken):
+            with pytest.raises(ValidationError):
+                D.DraftGap(section=0, sentence=broken, need="Ý")
+        else:
+            D.DraftGap(section=0, sentence=broken, need="Ý")
+
+
+BAD_GAP_SENTENCES = {
+    "rong-0-dau": ZWSP + "Cổng cũ.",
+    "rong-0-cuoi": "Cổng cũ." + ZWSP,
+    "rong-0-giua-tu": "Cổ" + ZWSP + "ng cũ.",
+    "rong-0-sau-www-khong-cham": "Xem www" + ZWSP + "a.vn.",
+    "rong-0-truoc-hai-gach": "Xem https:" + ZWSP + "//a.vn.",
+    "rong-0-doi": "Xem www" + ZWSP + ZWSP + ".a.vn.",
+    "www-chua-ngat": "Xem www.a.vn.",
+    "https-chua-ngat": "Xem https://a.vn.",
+    "email-chua-ngat": "Gửi ban@a.vn.",
+    "ma-ky-tu-chua-ngat": "Gửi ban&#64;a.vn.",
+    "xuong-dong": "Cổng" + chr(10) + "cũ.",
+    "u2028": "Cổng" + LSEP + "cũ.",
+    **{
+        f"cf-{name}": "Cổng" + chr(code) + " cũ."
+        for name, code in (
+            ("zwnj", 0x200C),
+            ("zwj", 0x200D),
+            ("lrm", 0x200E),
+            ("rlm", 0x200F),
+            ("rlo", 0x202E),
+            ("lri", 0x2066),
+            ("wj", 0x2060),
+            ("bom", 0xFEFF),
+            ("shy", 0x00AD),
+            ("mvs", 0x180E),
+            ("alm", 0x061C),
+            ("tag", 0xE0041),
+        )  # fmt: skip
+    },
+}
+
+
+@pytest.mark.parametrize("case", list(BAD_GAP_SENTENCES), ids=list(BAD_GAP_SENTENCES))
+def test_l2_draftgap_tu_choi_rong_0_sai_cho_link_chua_ngat_va_cf_khac(case):
+    with pytest.raises(ValidationError):
+        D.DraftGap(section=0, sentence=BAD_GAP_SENTENCES[case], need="Ý")
+
+
+def test_l2_cau_co_ky_tu_vo_hinh_trong_than_bai_bi_bo_khong_loi():
+    """``clean_ai_text`` giữ mọi ký tự Cf trong thân bài: câu có emoji ghép (ZWJ) hay dấu RLM khớp
+    thân bài nhưng khuôn lưu không nhận. Chốt cuối bỏ câu đó (mất dấu «Nên bổ sung» của câu ấy, GN
+    lượt 2), không ném lỗi; câu khác vẫn giữ."""
+    emoji = "Gọi thợ " + chr(0x1F468) + chr(0x200D) + chr(0x1F527) + " ngay."
+    rlm = "Cổng" + RLM + " cũ thường xệ."
+    good = "Thợ tra mỡ bản lề mỗi quý."
+    body = clean_ai_text(f"{emoji} {rlm} {good}")
+    assert emoji in body and rlm in body
+    gaps = [Gap(section=0, sentence=s, need="Ý") for s in (emoji, rlm, good)]
+    assert [gap.sentence for gap in clean_gaps([Section(heading="", body=body)], gaps)] == [good]
+
+
+LONG_LINKS = {
+    "www": "a quiet alley, see www.example.vn",
+    "https": "a quiet alley, https://example.vn/x",
+    "ten-mien": "a quiet alley, example.com",
+}
+
+
+@pytest.mark.parametrize("case", list(LONG_LINKS), ids=list(LONG_LINKS))
+def test_l2_chu_dai_co_link_that_van_bi_chan_bao_dai_qua(case):
+    """SL-T145-4: chữ dài hơn 1.000 ký tự có link thật vẫn bị chặn ở cả ba đường, câu báo «dài quá»;
+    cùng link trong chữ ngắn thì bị chặn đúng lý do «link»."""
+    short = LONG_LINKS[case]
+    text = short + " with plain walls" * 60
+    assert len(text) > 1000 and P.prompt_problem(short) == "link"
+    for call in (
+        lambda: P.wrap_prompt(text),
+        lambda: P.compose_prompt(spec(setting=text)),
+        lambda: P.check_final_prompt(framed(text)),
+    ):
+        with pytest.raises(P.PromptError) as info:
+            call()
+        assert info.value.code == "long" and "dài quá" in str(info.value)
+    for call in (
+        lambda: P.wrap_prompt(short),
+        lambda: P.compose_prompt(spec(setting=short)),
+        lambda: P.check_final_prompt(framed(short)),
+    ):
+        with pytest.raises(P.PromptError) as info:
+            call()
+        assert info.value.code == "link"
