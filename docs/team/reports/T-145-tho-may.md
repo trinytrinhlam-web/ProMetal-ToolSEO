@@ -233,6 +233,45 @@ Không có.
 
 ### Bằng chứng (lượt 2)
 
+Máy Windows 11 của chủ dự án, Git Bash, worktree `wt-T-145`. Mọi lượt chạy bằng `uv run pytest <file> -p no:randomly -p no:cacheprovider -q`. Log bền ở `D:/ProMetal-ToolSEO/test-logs/` (ngoài repo). Sau mỗi lượt worktree không có thư mục `data/`.
+
 ```text
-(ĐIỀN LƯỢT 2)
+1. Test mới có bắt được lỗi không: chạy trên mã cũ (bản sao tạm = git archive c94fda7
+   + 3 file test T-145 đã thêm ca; đã kiểm seo_app nạp từ bản sao)
+   → 16 ca ghim hành vi mới đều hỏng trên mã cũ; 29 ca chặn có từ trước vẫn qua
+
+2. 3 file T-145 + tests/test_soi_loi_t145.py (04/12)
+   → 484 passed, 3 xfailed (SL-T145-2 ×1, SL-T145-3 ×2)
+
+3. Test mọi nơi gọi DraftGap, clean_gaps, prompt_problem, has_link, wrap_prompt, kho nháp:
+   132 file = 119 file lượt Soi Lỗi dùng (nhập drafts, workflow, content.models,
+   images.prompt, kể cả nhập muộn; test_app_pages, test_t092; 6 test quét cả gói)
+   + test của nơi gọi has_link (onpage.meta, onpage.links) + test T-153
+   (danh sách: T-145-tho-may-luot2-files.txt; log: T-145-tho-may-luot2-p00 … p03b.log)
+   p00  34 file, 04/12 16:10 → 16:23: 1995 passed, 15 skipped
+   p01  34 file, 04/12 16:23 → 16:43: 5073 passed,  6 skipped, 10 xfailed
+   p02  34 file, 04/12 16:43 → 17:12: 3608 passed,              4 xfailed
+   p03  30 file: app tắt lúc 17:35 ngày 04/12, chạy dở; chạy lại 29/12, chia 2 nửa song song
+        p03a 15 file, 29/12 16:34 → 16:55: 2185 passed
+        p03b 15 file, 29/12 16:34 → 16:41: 1175 passed
+   Mã không đổi giữa các phần: file mã và test sửa lần cuối 04/12 16:08, trước p00;
+   commit WIP c547c1e (29/12) đúng bản đó
+   cộng: 14.036 passed, 0 failed, 21 skipped (skipif có sẵn), 14 xfailed
+   (11 có từ trước như lượt Soi Lỗi: R4-3 ×2, SL-T036-10, SL-T070-4 ×7, SL-T107-3;
+   3 của SL-T145-2, SL-T145-3, giữ theo chỉ đạo)
+
+4. uv run ruff check .                          → All checks passed!
+   ruff format --check 13 file Python của phiếu → already formatted
+   (tests/test_soi_loi_t016_t020.py chưa định dạng từ trước: bản bcfca4d cũng báo;
+   lượt 1 chỉ đổi 1 con số trong file này theo R5)
+
+5. Kiểm chữ 8 file lượt 2: không CR, BOM, Zl, Zp, Cf, ký tự điều khiển; đúng NFC
+
+6. detect-secrets (PYTHONUTF8=1; chép 16 file T-145 đụng tới, kể cả báo cáo và test của Soi
+   Lỗi, cùng file mồi tiếng Việt ra thư mục ngoài git; uvx detect-secrets scan --all-files .;
+   quét cả bản bcfca4d của 9 file cũ để so)
+   mồi: bắt đủ (AWS Access Key, Private Key)
+   tests/test_soi_loi_t016_t020.py: 8 phát hiện (khóa giả của test cũ), trùng từng dòng,
+     từng loại với bản bcfca4d
+   15 file còn lại: 0 phát hiện
 ```
