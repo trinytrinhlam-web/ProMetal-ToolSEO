@@ -7,6 +7,7 @@
 | Nhánh | `team/T-145`, từ `int/dot-1` `bcfca4d` (`main` `3d76ce7` + đợt 1: T-142, T-144, T-153, T-148) |
 | Ngày nộp | 2026-12-04 (+07:00, giờ theo lệnh `date`) |
 | Kết quả | Xong yêu cầu 1–8, có test. Chưa nối vào lượt chạy, giao diện (T-149, T-150) |
+| Lượt 2 | 2026-12-04: sửa SL-T145-1, SL-T145-4 của Soi Lỗi (mục «Lượt 2» cuối báo cáo) |
 
 ## Tóm tắt (cho chủ dự án)
 
@@ -180,3 +181,58 @@ Không chạy: các file test chỉ dùng module ảnh không đổi (`folders`,
 ## Câu hỏi cho chủ dự án
 
 Không có.
+
+## Lượt 2 (sau Soi Lỗi `c94fda7`)
+
+| Mục | Nội dung |
+|---|---|
+| Ngày | 2026-12-04 (+07:00, giờ theo lệnh `date`) |
+| Chỉ Huy B giao | Sửa SL-T145-1 (Trung bình) và SL-T145-4 (Thấp), gỡ `xfail` của hai lỗi này. Không sửa: SL-T145-2 (sang T-149), SL-T145-3 (phiếu dọn sau, T-147 ghi cách quay về 1.0), GN-1 → GN-4 (Lá Chắn xét) |
+| R5 lượt 1 | Chỉ Huy B đã duyệt 15 dòng ở 6 file test cũ; lớp 2 của B.4 sang T-149 |
+
+### Tóm tắt (cho chủ dự án)
+
+- **Danh sách «chỗ nên bổ sung chất liệu thật» luôn lưu được vào nháp.** Câu có địa chỉ web hay email vẫn được giữ, không bị bỏ oan.
+- **Câu mô tả ảnh dài quá nay báo đúng «dài quá»,** không còn báo nhầm «có link».
+- **Anh/chị chưa phải làm gì.**
+
+### SL-T145-1: đã sửa theo cách 2 Chỉ Huy B chọn
+
+- **`DraftGap.sentence`** (`drafts.py`) nhận ký tự rộng 0 `AUTOLINK_BREAK`, và chỉ ở **đúng chỗ** `break_autolinks` chèn. Cách kiểm: `break_autolinks(unbreak_autolinks(câu)) == câu`, và phần còn lại là một dòng chữ thường (`_plain_line`). Ký tự vô hình khác, hay ký tự rộng 0 ở chỗ khác: vẫn bị từ chối như trước.
+- **Siết thêm (lệch nhỏ, ghi rõ): câu có địa chỉ web, email chưa ngắt cũng bị từ chối.**
+  - Câu phải chép nguyên văn từ thân bài, mà thân bài đã qua `clean_ai_text` (luôn ngắt), nên câu hợp lệ luôn ở dạng đã ngắt.
+  - Nháp sửa tay mà câu có địa chỉ chưa ngắt thì có thể thành link bấm được khi hiện ở bước duyệt.
+  - Đọc file gặp câu như vậy: bỏ cả phần `auto`, như mọi lỗi khác của `auto`; bài vẫn mở.
+- **`need` không đổi:** không nhận ký tự vô hình nào, không link, email, số điện thoại.
+- **`clean_gaps`** (`workflow.py`):
+  - «cần gì»: qua `clean_ai_text`, rồi bỏ mọi ký tự Cf (gạch mềm, RLM, rộng 0, nối từ, BOM), rồi gom dấu cách. Ký tự Cf được bỏ **trước** khi dò số điện thoại và link, nên chen ký tự rộng 0 vào số không lách được;
+  - câu: bỏ câu nhiều dòng (`splitlines`, bắt cả U+2028, U+2029) hay dài hơn 2.000 ký tự. Trần lấy từ `drafts.MAX_GAP_SENTENCE_CHARS`, không chép số;
+  - chốt cuối: dựng thử `DraftGap`, không dựng được thì bỏ mục. Mục bị bỏ **không chiếm chỗ** trong 10 mục: tôi hiểu «đếm lại» là trần 10 chỉ tính mục được giữ. `DraftGap` nhập muộn trong hàm, vì `drafts.py` nhập `workflow.py` ngay đầu file.
+- Gỡ `xfail` của `test_sl_t145_1_moi_muc_clean_gaps_giu_deu_luu_duoc_vao_nhap` (6 ca): qua.
+- Test mới của Thợ Máy:
+  - `test_sentence_with_web_address_is_kept_and_storable` (`www`, email, `https`): mục được **giữ**, câu mang ký tự rộng 0 như thân bài, dựng được `DraftGap`. Test của Soi Lỗi vẫn qua nếu mục bị bỏ, nên ca này ghim đúng ý «đừng bỏ cả mục»;
+  - `test_invisible_marks_are_removed_from_need` (5 ký tự), `test_need_with_hidden_break_in_a_phone_number_is_dropped`, `test_sentence_over_two_lines_or_too_long_is_dropped`;
+  - `test_final_gate_drops_what_the_draft_cannot_store_without_taking_a_slot`: 3 câu có RLM bị bỏ, vẫn giữ đủ 10 câu đúng;
+  - `test_gap_sentence_keeps_the_break_the_body_has`: nháp lưu và mở lại giữ nguyên câu có ký tự rộng 0;
+  - `test_gap_sentence_with_unbroken_link_in_file_drops_the_auto_part`;
+  - 6 ca mới trong `BAD_AUTO`: ký tự rộng 0 sai chỗ, link chưa ngắt, email chưa ngắt, RLM, gạch mềm trong câu; ký tự rộng 0 trong «cần gì».
+
+### SL-T145-4: đã sửa
+
+- `_checked_field`, `wrap_prompt`, `check_final_prompt` kiểm độ dài theo trần của từng đường **trước** `prompt_problem`. `_assemble` đổi theo cho đồng bộ.
+- Chọn cách này, không đổi `prompt_problem`: mỗi đường biết trần của mình, còn `prompt_problem` vẫn chỉ kiểm nội dung.
+- Hệ quả: chữ quá trần mà còn lỗi khác (chữ số, link…) nay báo «dài quá»; trước đây báo lỗi nội dung. Lý do nào thì cũng bị chặn như nhau. `check_final_prompt` vẫn kiểm khung (`frame`) trước tiên.
+- Gỡ `xfail` của `test_sl_t145_4_chu_dai_hon_1000_ky_tu_bao_dung_ly_do` (3 ca): qua.
+- Test mới: `test_too_long_is_reported_before_other_problems_on_every_path`, 2 ca (700 và 1.260 ký tự có chữ số); cả ba đường báo `long`.
+
+### Giữ nguyên
+
+- `xfail` của SL-T145-2 (1 ca) và SL-T145-3 (2 ca).
+- Khi T-149 sửa SL-T145-2: giữ cả `test_compare_and_write_hold_the_write_lock` lẫn test 6 luồng của Soi Lỗi (ghi chú D06).
+- Không đổi test cũ của phiếu khác. Trong `tests/test_soi_loi_t145.py` chỉ gỡ 2 dấu `xfail` theo chỉ đạo, không sửa gì khác.
+
+### Bằng chứng (lượt 2)
+
+```text
+(ĐIỀN LƯỢT 2)
+```

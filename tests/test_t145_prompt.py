@@ -465,6 +465,28 @@ def test_prompt_body_of_foreign_text_is_empty():
     assert p.prompt_body(f"{p.IMAGE_STYLE} {p.IMAGE_SAFETY_LEAD} A gate.") == ""
 
 
+# SL-T145-4 (lượt 2): mọi đường kiểm độ dài TRƯỚC bộ kiểm. Chữ dài hơn trần dò link của has_link
+# (1000 ký tự) bị bộ kiểm coi là «có link»; chữ quá trần mà còn lỗi khác cũng báo «dài quá».
+LONG_WITH_DIGIT = "a gate with 2 hinges " * 60
+
+
+@pytest.mark.parametrize("size", [700, 1260], ids=["duoi-1000", "tren-1000"])
+def test_too_long_is_reported_before_other_problems_on_every_path(size):
+    text = LONG_WITH_DIGIT[:size].strip()
+    assert len(text) > p.FREE_TEXT_LIMIT and p.prompt_problem(text) == "digit"
+    with pytest.raises(PromptError) as info:
+        p.wrap_prompt(text)
+    assert (info.value.code, info.value.field) == ("long", "body")
+    with pytest.raises(PromptError) as info:
+        p.compose_prompt(spec(setting=text))
+    assert (info.value.code, info.value.field) == ("long", "setting")
+    framed = f"{p.IMAGE_STYLE} {p.IMAGE_SAFETY_LEAD} {text} {p.IMAGE_SAFETY_TAIL}"
+    assert len(framed) > p.PROMPT_LIMIT
+    with pytest.raises(PromptError) as info:
+        p.check_final_prompt(framed)
+    assert info.value.code == "long"
+
+
 # ----------------------------------------------------------------- summary_vi (LC-T153-3)
 
 

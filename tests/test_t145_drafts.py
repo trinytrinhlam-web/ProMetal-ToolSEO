@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from seo_app.ai import cloudflare_images, registry
 from seo_app.ai.base import AI_ERROR_KINDS
 from seo_app.images.generated import AIImageStore, AIImageStoreError
+from seo_app.sanitize import break_autolinks
 from seo_app.storage import drafts
 from seo_app.storage.drafts import (
     AI_IMAGE_GENERATOR,
@@ -276,6 +277,25 @@ BAD_AUTO = {
     "gap-can-so": {"gaps": [{"section": 0, "sentence": "Câu.", "need": "Gọi 0909 123 456"}]},
     "gap-hai-dong": {"gaps": [{"section": 0, "sentence": "Câu\nhai dòng.", "need": "Ý"}]},
     "gap-rong": {"gaps": [{"section": 0, "sentence": "", "need": "Ý"}]},
+    # SL-T145-1: câu chỉ được có ký tự rộng 0 mà break_autolinks chèn, đúng chỗ nó chèn.
+    "gap-cau-rong-0-sai-cho": {
+        "gaps": [{"section": 0, "sentence": "Cổng" + chr(0x200B) + " cũ.", "need": "Ý"}]
+    },
+    "gap-cau-link-chua-ngat": {
+        "gaps": [{"section": 0, "sentence": "Xem www.example.vn nhé.", "need": "Ý"}]
+    },
+    "gap-cau-email-chua-ngat": {
+        "gaps": [{"section": 0, "sentence": "Gửi ban@example.vn nhé.", "need": "Ý"}]
+    },
+    "gap-cau-rlm": {
+        "gaps": [{"section": 0, "sentence": "Cổng" + chr(0x200F) + " cũ.", "need": "Ý"}]
+    },
+    "gap-cau-gach-mem": {
+        "gaps": [{"section": 0, "sentence": "Cổng" + chr(0x00AD) + " cũ.", "need": "Ý"}]
+    },
+    "gap-can-rong-0": {
+        "gaps": [{"section": 0, "sentence": "Câu.", "need": "Ý" + chr(0x200B) + " thêm"}]
+    },
     "thua-khoa": {"running": True},
 }
 
@@ -307,6 +327,33 @@ def test_broken_auto_in_file_drops_only_the_auto_part(store):
 def test_broken_auto_built_in_code_is_an_error():
     with pytest.raises(ValidationError):
         DraftSnapshot(auto={"origin": "manual", "started_at": NOW, "updated_at": NOW})
+
+
+def test_gap_sentence_keeps_the_break_the_body_has(store):
+    """SL-T145-1: câu chép từ thân bài (đã qua ``clean_ai_text``) mang ký tự rộng 0 ở địa chỉ web,
+    email. ``DraftGap`` nhận đúng ký tự đó ở đúng chỗ; nháp lưu, mở lại giữ nguyên từng ký tự."""
+    sentences = [
+        break_autolinks("Xem bảng màu tại www.example-son.vn trước khi chọn."),
+        break_autolinks("Gửi ảnh cổng về ban@example.vn để được báo giá."),
+        break_autolinks("Mẫu ở https://example-son.vn/bang-mau nhé."),
+    ]
+    assert all(chr(0x200B) in sentence for sentence in sentences)
+    gaps = [{"section": 1, "sentence": s, "need": "Ảnh bảng màu thật"} for s in sentences]
+    saved = store.save(snapshot(None, auto=auto_state(gaps=gaps)))
+    loaded = store.load(saved.id)
+    assert loaded.auto is not None
+    assert [gap.sentence for gap in loaded.auto.gaps] == sentences
+
+
+def test_gap_sentence_with_unbroken_link_in_file_drops_the_auto_part(store):
+    """Nháp bị sửa tay: câu có địa chỉ web chưa ngắt (có thể thành link bấm được khi hiện) thì bỏ
+    cả phần ``auto``, bài vẫn mở như bài soạn tay."""
+    saved = store.save(snapshot(None, auto=auto_state()))
+    data = read_row(store, saved.id)
+    data["auto"]["gaps"][0]["sentence"] = "Xem www.example-son.vn trước khi chọn."
+    write_row(store, saved.id, data)
+    loaded = store.load(saved.id)
+    assert loaded.auto is None and loaded.keyword == "sửa cổng sắt"
 
 
 # ----------------------------------------------------------------- save so giờ lưu (LC-T141-11)

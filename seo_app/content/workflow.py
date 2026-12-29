@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
+
+from pydantic import ValidationError
 
 from seo_app.ai import AIError, AIRouter
 from seo_app.ai.base import TokenLimitError
@@ -192,28 +195,48 @@ MAX_GAPS = 10
 GAP_NEED_LIMIT = 200
 
 
+def _without_format_chars(text: str) -> str:
+    """Bỏ ký tự định dạng vô hình (loại Cf: gạch mềm, dấu đảo hướng, ký tự rộng 0…)."""
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+
+
 def clean_gaps(parts: Sequence[Section], gaps: Sequence[Gap]) -> list[Gap]:
     """Kiểm ``gaps`` AI trả về như ``clean_flags`` (LC-T144-5): câu phải có thật trong bài (AI ghi
-    nhầm số phần thì tìm ở phần khác), không trùng; «cần bổ sung gì» qua ``clean_ai_text``, một
-    dòng, ≤ 200 ký tự, không link, không email, không số điện thoại; tối đa 10 mục. Mục sai bị bỏ.
+    nhầm số phần thì tìm ở phần khác), một dòng, ≤ 2.000 ký tự, không trùng; «cần bổ sung gì» qua
+    ``clean_ai_text``, bỏ ký tự vô hình (Cf), một dòng, ≤ 200 ký tự, không link, không email,
+    không số điện thoại; tối đa 10 mục. Mục sai bị bỏ.
+
+    Chốt cuối (SL-T145-1): chỉ giữ mục dựng được ``DraftGap``, khuôn lưu ``AutoState.gaps``, nên
+    mọi mục trả về đều lưu được vào nháp. Mục bị bỏ không chiếm chỗ trong 10 mục. Câu có địa chỉ
+    web, email vẫn giữ: câu mang đúng ký tự rộng 0 mà thân bài có, ``DraftGap`` nhận ký tự đó.
 
     ``gaps`` chỉ hiện ở bước duyệt cuối (dấu vàng «Nên bổ sung»), không bao giờ vào bài hay lên
     website."""
     from seo_app.plan.model import personal_info  # nhập muộn: plan → content (vòng nhập)
+    from seo_app.storage.drafts import (  # nhập muộn: drafts nhập workflow ở đầu file
+        MAX_GAP_SENTENCE_CHARS,
+        DraftGap,
+    )
 
     seen: set[str] = set()
     result: list[Gap] = []
     for gap in gaps:
         if len(result) >= MAX_GAPS:
             break
-        need = " ".join(clean_ai_text(gap.need).split())
+        need = " ".join(_without_format_chars(clean_ai_text(gap.need)).split())
         phones, emails = personal_info(need)
         if not need or len(need) > GAP_NEED_LIMIT or phones or emails:
             continue
         if onpage_meta.has_link(need):
             continue
         sentence = break_autolinks(gap.sentence.strip())
-        if not sentence or sentence in seen or not 0 <= gap.section < len(parts):
+        if (
+            not sentence
+            or sentence.splitlines() != [sentence]  # câu chép qua chỗ xuống dòng
+            or len(sentence) > MAX_GAP_SENTENCE_CHARS
+            or sentence in seen
+            or not 0 <= gap.section < len(parts)
+        ):
             continue
         section = gap.section
         if sentence not in parts[section].body:
@@ -221,6 +244,10 @@ def clean_gaps(parts: Sequence[Section], gaps: Sequence[Gap]) -> list[Gap]:
             if owner is None:
                 continue
             section = owner
+        try:
+            DraftGap(section=section, sentence=sentence, need=need)
+        except ValidationError:
+            continue
         seen.add(sentence)
         result.append(Gap(section=section, sentence=sentence, need=need))
     return result

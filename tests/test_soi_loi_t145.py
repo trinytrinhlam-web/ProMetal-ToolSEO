@@ -326,9 +326,6 @@ def test_chu_dai_duoi_1000_ky_tu_bao_dung_la_dai_qua():
     assert info.value.code == "long"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="SL-T145-4: chữ dài hơn 1000 ký tự bị báo «có link» thay vì «dài quá»"
-)
 @pytest.mark.parametrize("path", ["sua-tay", "truong-tu-do", "kiem-cuoi"])
 def test_sl_t145_4_chu_dai_hon_1000_ky_tu_bao_dung_ly_do(path):
     """Người dùng dán phần giữa rất dài khi sửa tay (hay AI viết một trường rất dài): vẫn bị chặn,
@@ -412,9 +409,6 @@ GAP_CASES = {
 }
 
 
-@pytest.mark.xfail(
-    strict=True, reason="SL-T145-1: clean_gaps giữ mục mà DraftGap (AutoState.gaps) từ chối"
-)
 @pytest.mark.parametrize("case", list(GAP_CASES), ids=list(GAP_CASES))
 def test_sl_t145_1_moi_muc_clean_gaps_giu_deu_luu_duoc_vao_nhap(case):
     body, sentence, need = GAP_CASES[case]

@@ -113,7 +113,14 @@ from seo_app.images.folders import (
 from seo_app.images.tags import SOURCE_AI, SOURCE_REAL, ImageTags, TagError, tags_for_image
 from seo_app.onpage.meta import has_link
 from seo_app.plan import model as plan_model
-from seo_app.sanitize import clean_ai_text, escape_link_syntax, strip_tags, unescape_link_syntax
+from seo_app.sanitize import (
+    break_autolinks,
+    clean_ai_text,
+    escape_link_syntax,
+    strip_tags,
+    unbreak_autolinks,
+    unescape_link_syntax,
+)
 from seo_app.storage import sqlite_file
 
 if TYPE_CHECKING:
@@ -891,13 +898,27 @@ class DraftGap(_Strict):
 
     Kiểm chặt khi đọc nháp: số phần không âm; câu, «cần bổ sung gì» là một dòng chữ thường;
     «cần bổ sung gì» ≤ 200 ký tự, không link, email, số điện thoại. Chỉ hiện ở bước duyệt cuối,
-    không vào bài, không lên website."""
+    không vào bài, không lên website.
+
+    Câu chép nguyên văn từ thân bài, mà thân bài đã qua ``clean_ai_text``: địa chỉ web, email trong
+    câu mang ``AUTOLINK_BREAK`` (ký tự rộng 0) do ``break_autolinks`` chèn, cần giữ để câu còn khớp
+    thân bài khi tô (SL-T145-1). Câu chỉ được có đúng ký tự đó, đúng chỗ hàm đó chèn: ký tự vô hình
+    khác, ký tự rộng 0 ở chỗ khác, hay địa chỉ web chưa ngắt (có thể thành link bấm được khi hiện)
+    đều bị từ chối."""
 
     section: int = Field(strict=True, ge=0, le=999)
     sentence: str = Field(min_length=1, max_length=MAX_GAP_SENTENCE_CHARS)
     need: str = Field(min_length=1, max_length=MAX_GAP_NEED_CHARS)
 
-    @field_validator("sentence", "need")
+    @field_validator("sentence")
+    @classmethod
+    def _line_as_in_body(cls, value: str) -> str:
+        plain = _plain_line(unbreak_autolinks(value))
+        if break_autolinks(plain) != value:
+            raise ValueError("link, email trong câu phải ngắt đúng như trong thân bài")
+        return value
+
+    @field_validator("need")
     @classmethod
     def _one_plain_line(cls, value: str) -> str:
         return _plain_line(value)

@@ -32,6 +32,8 @@ from seo_app.content.workflow import MAX_GAPS, ContentWriter, clean_gaps
 from seo_app.images import prompt as p
 from seo_app.images.alt import AI_ALT_PREFIX, AI_CAPTION_PREFIX
 from seo_app.images.prompt import ImagePromptRules, ImageSlot
+from seo_app.sanitize import clean_ai_text
+from seo_app.storage.drafts import DraftGap
 
 RULES = ContentRules(business_profile="", address="", tone="", banned=(), checklist=())
 ALT_RULES = AltRules()
@@ -488,3 +490,65 @@ def test_duplicates_and_more_than_ten_are_dropped():
 def test_need_is_cleaned_to_one_plain_line():
     (kept,) = clean_gaps(PARTS, [gap(0, "Cổng kêu ken két.", need="<b>Cần</b>\nsố  liệu")])
     assert kept.need == "Cần số liệu"
+
+
+# SL-T145-1 (lượt 2): mọi mục clean_gaps giữ đều lưu được vào nháp (khuôn DraftGap).
+
+
+def clean_parts(*bodies: str) -> list[Section]:
+    """Thân bài như thật: đã qua ``clean_ai_text`` (địa chỉ web, email có ký tự rộng 0 chèn vào)."""
+    return [Section(heading=f"Mục {i}", body=clean_ai_text(b)) for i, b in enumerate(bodies)]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Xem bảng màu tại www.example-son.vn trước khi chọn.",
+        "Gửi ảnh cổng về ban@example.vn để được báo giá.",
+        "Mẫu sơn có ở https://example-son.vn/bang-mau trước khi chọn.",
+    ],
+    ids=["www", "email", "https"],
+)
+def test_sentence_with_web_address_is_kept_and_storable(sentence):
+    """Câu có địa chỉ web, email là chuyện thường: vẫn giữ (không bỏ cả mục vì ký tự rộng 0 hợp lệ),
+    câu mang đúng ký tự rộng 0 như thân bài để còn tô được, và lưu được vào nháp."""
+    parts = clean_parts("Mở đầu. " + sentence + " Hết.")
+    (kept,) = clean_gaps(parts, [gap(0, sentence)])
+    assert kept.sentence in parts[0].body and chr(0x200B) in kept.sentence
+    DraftGap(section=kept.section, sentence=kept.sentence, need=kept.need)
+
+
+@pytest.mark.parametrize(
+    "mark",
+    [chr(0x00AD), chr(0x200F), chr(0x200B), chr(0x2060), chr(0xFEFF)],
+    ids=["gach-mem", "rlm", "rong-0", "noi-tu", "bom"],
+)
+def test_invisible_marks_are_removed_from_need(mark):
+    (kept,) = clean_gaps(PARTS, [gap(0, "Cổng kêu ken két.", need=f"Số năm{mark} dùng thật")])
+    assert kept.need == "Số năm dùng thật"
+    DraftGap(section=kept.section, sentence=kept.sentence, need=kept.need)
+
+
+def test_need_with_hidden_break_in_a_phone_number_is_dropped():
+    """Bỏ ký tự vô hình TRƯỚC khi dò số điện thoại: chen ký tự rộng 0 không lách được."""
+    need = "Gọi 0909" + chr(0x200B) + "123456"
+    assert clean_gaps(PARTS, [gap(0, "Cổng kêu ken két.", need=need)]) == []
+
+
+def test_sentence_over_two_lines_or_too_long_is_dropped():
+    two_lines = "Cánh cổng cũ thường xệ\nvì bản lề mòn."
+    too_long = "Cửa sắt " + "rất " * 600 + "bền."
+    parts = clean_parts(two_lines + " " + too_long)
+    assert two_lines in parts[0].body and too_long in parts[0].body
+    assert len(too_long) > 2000
+    assert clean_gaps(parts, [gap(0, two_lines), gap(0, too_long)]) == []
+
+
+def test_final_gate_drops_what_the_draft_cannot_store_without_taking_a_slot():
+    """Chốt cuối: câu có ký tự vô hình khác (AI chèn dấu RLM, thân bài cũng có) thì khuôn lưu nháp
+    từ chối, mục bị bỏ. Mục bị bỏ không chiếm chỗ: vẫn giữ đủ 10 mục đúng."""
+    odd = [f"Câu lạ{chr(0x200F)} {chr(65 + i)}." for i in range(3)]
+    good = [f"Câu viết chung {chr(65 + i)}." for i in range(10)]
+    parts = [Section(heading="Mở bài", body=" ".join(odd + good))]
+    kept = clean_gaps(parts, [gap(0, sentence) for sentence in odd + good])
+    assert [g.sentence for g in kept] == good

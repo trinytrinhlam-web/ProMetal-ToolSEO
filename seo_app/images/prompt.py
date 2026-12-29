@@ -340,12 +340,14 @@ def _tidy(value: object) -> str:
 
 
 def _checked_field(value: object, limit: int, field: str) -> str:
+    # Mọi đường kiểm độ dài TRƯỚC bộ kiểm (SL-T145-4): chữ dài hơn trần dò link của ``has_link``
+    # (1000 ký tự) bị bộ kiểm coi là «có link», nên kiểm sau thì báo sai lý do.
     text = _tidy(value)
+    if len(text) > limit:
+        raise PromptError("long", field)
     problem = prompt_problem(text)
     if problem is not None:
         raise PromptError(problem, field)
-    if len(text) > limit:
-        raise PromptError("long", field)
     return text
 
 
@@ -360,11 +362,11 @@ def _tail_for(empty_scene: bool) -> str:
 def _assemble(body: str, *, empty_scene: bool) -> str:
     """Kiểu ảnh, mệnh đề an toàn đầu, ``body``, đuôi an toàn; rồi kiểm cả chuỗi (bộ kiểm, ≤ 900)."""
     prompt = f"{IMAGE_STYLE} {IMAGE_SAFETY_LEAD} {body} {_tail_for(empty_scene)}"
+    if len(prompt) > PROMPT_LIMIT:
+        raise PromptError("long", "prompt")
     problem = prompt_problem(prompt)
     if problem is not None:
         raise PromptError(problem, "prompt")
-    if len(prompt) > PROMPT_LIMIT:
-        raise PromptError("long", "prompt")
     return prompt
 
 
@@ -408,11 +410,11 @@ def wrap_prompt(body: object, *, empty_scene: bool = False) -> str:
     của người dùng, ≤ 600 ký tự); mã luôn gắn kiểu ảnh, mệnh đề đầu, đuôi an toàn rồi kiểm lại cả
     chuỗi (LC-T141-18). ``empty_scene``: dùng đuôi không có vế người. Sai: ``PromptError``."""
     text = body.strip() if isinstance(body, str) else ""
+    if len(text) > FREE_TEXT_LIMIT:
+        raise PromptError("long", "body")
     problem = prompt_problem(text)
     if problem is not None:
         raise PromptError(problem, "body")
-    if len(text) > FREE_TEXT_LIMIT:
-        raise PromptError("long", "body")
     return _assemble(text, empty_scene=empty_scene)
 
 
@@ -432,16 +434,16 @@ def prompt_body(prompt: object) -> str:
 
 def check_final_prompt(prompt: object) -> str:
     """Kiểm prompt sắp gửi Cloudflare (đọc từ nháp, là dữ liệu chưa tin cậy; B.4 của Lá Chắn T-142):
-    có đúng khung của mã (kiểu ảnh, mệnh đề đầu ở đầu, một trong hai đuôi an toàn ở cuối), qua bộ
-    kiểm, ≤ 900 ký tự. Trả lại đúng chuỗi đó; sai thì ``PromptError``, không gửi. T-149 gọi hàm này
-    ngay trước ``CloudflareImageClient.generate``."""
+    có đúng khung của mã (kiểu ảnh, mệnh đề đầu ở đầu, một trong hai đuôi an toàn ở cuối), ≤ 900 ký
+    tự (kiểm trước bộ kiểm, SL-T145-4), qua bộ kiểm. Trả lại đúng chuỗi đó; sai thì ``PromptError``,
+    không gửi. T-149 gọi hàm này ngay trước ``CloudflareImageClient.generate``."""
     if not isinstance(prompt, str) or not prompt_body(prompt):
         raise PromptError("frame")
+    if len(prompt) > PROMPT_LIMIT:
+        raise PromptError("long")
     problem = prompt_problem(prompt)
     if problem is not None:
         raise PromptError(problem)
-    if len(prompt) > PROMPT_LIMIT:
-        raise PromptError("long")
     return prompt
 
 
